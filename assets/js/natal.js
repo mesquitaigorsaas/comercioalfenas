@@ -68,25 +68,33 @@
     }
     .natal-musica:hover .dica, .natal-musica:focus-visible .dica { opacity: 1; }
 
-    /* Árvore: na ponta direita da faixa amarela, embaixo do botão
-       "+ CADASTRAR ANÚNCIO", descendo até quase encostar no banner. */
-    .natal-faixa-container { position: relative; }
+    /* Árvore: fixa na tela, por cima de tudo, logo abaixo do botão
+       "+ CADASTRAR ANÚNCIO" e descendo até mais ou menos o meio do
+       banner. Fica no lugar ao rolar a página. Não recebe clique: o
+       que estiver embaixo dela continua clicável. */
     .natal-arvore {
-        position: absolute; right: 18px; bottom: -40px; width: 92px; height: 112px;
-        pointer-events: none; z-index: 2;
-        filter: drop-shadow(0 4px 6px rgba(15, 23, 42, .25));
+        position: fixed; z-index: 1002; pointer-events: none;
+        top: 84px; right: max(12px, calc((100vw - 1200px) / 2 + 6px));
+        width: 230px; height: 300px;
+        filter: drop-shadow(0 10px 14px rgba(15, 23, 42, .28));
     }
-    .natal-arvore .brilho { animation: natal-pisca 2.2s ease-in-out infinite; }
-    .natal-arvore .b2 { animation-delay: .5s; }
-    .natal-arvore .b3 { animation-delay: 1s; }
-    .natal-arvore .b4 { animation-delay: 1.5s; }
-    .natal-arvore .estrela { transform-origin: 46px 12px; animation: natal-estrela 3s ease-in-out infinite; }
-    @keyframes natal-estrela { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
-    /* Onde a faixa quebra em duas linhas e centraliza tudo, a árvore
-       cairia em cima do texto: some. */
-    @media (max-width: 980px) { .natal-arvore { display: none; } }
+    .natal-arvore .bulbo { animation: natal-pisca 1.8s ease-in-out infinite; }
+    .natal-arvore .d1 { animation-delay: .3s; } .natal-arvore .d2 { animation-delay: .6s; }
+    .natal-arvore .d3 { animation-delay: .9s; } .natal-arvore .d4 { animation-delay: 1.2s; }
+    .natal-arvore .d5 { animation-delay: 1.5s; }
+    .natal-arvore .faisca { transform-box: fill-box; transform-origin: center; animation: natal-faisca 2.6s ease-in-out infinite; }
+    @keyframes natal-faisca { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
+    .natal-arvore .raios { transform-box: fill-box; transform-origin: center; animation: natal-gira 14s linear infinite; }
+    @keyframes natal-gira { to { transform: rotate(360deg); } }
+    .natal-arvore .estrela { transform-box: fill-box; transform-origin: center; animation: natal-estrela 3s ease-in-out infinite; }
+    @keyframes natal-estrela { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    /* Notebook menor e tablet: árvore menor. */
+    @media (max-width: 1100px) { .natal-arvore { width: 170px; height: 222px; } }
+    /* Celular: pequena, no canto de baixo à direita (a música fica no
+       da esquerda), para não tampar o conteúdo. */
+    @media (max-width: 700px) { .natal-arvore { top: auto; bottom: 10px; right: 8px; width: 86px; height: 112px; } }
     @media (prefers-reduced-motion: reduce) {
-        .natal-arvore .brilho, .natal-arvore .estrela, .natal-luzes .lampada { animation: none; }
+        .natal-arvore .bulbo, .natal-arvore .faisca, .natal-arvore .raios, .natal-arvore .estrela, .natal-luzes .lampada { animation: none; }
     }
 
     .natal-boas-festas { text-align: center; color: #e2e8f0; font-size: .9rem; margin-bottom: 10px; }
@@ -126,55 +134,126 @@
     </svg>`;
 
     // ---------------------------------------------------------- árvore
-    const ARVORE = `<svg class="natal-arvore" viewBox="0 0 92 112" aria-hidden="true">
+    // Desenhada aqui, peça por peça, num quadro de 230 x 300:
+    // quatro andares de galhos com borda recortada e neve nas pontas,
+    // cordão de luzes em curva, bolas com reflexo, estrela com raios
+    // girando, faíscas em volta e presentes no pé.
+    function montarArvore() {
+        const cx = 115;
+        const andares = [
+            { topo: 52,  base: 118, larg: 92 },
+            { topo: 84,  base: 162, larg: 136 },
+            { topo: 122, base: 208, larg: 178 },
+            { topo: 164, base: 252, larg: 216 }
+        ];
+        const r = (n) => Math.round(n * 10) / 10;
+        const pontoQ = (p0, p1, p2, t) => ({
+            x: (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x,
+            y: (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y
+        });
+
+        let galhos = '', neve = '', luzes = '', fios = '';
+        const CORES_LUZ = ['#fde047', '#f87171', '#60a5fa', '#4ade80', '#f9a8d4'];
+        let nLuz = 0;
+
+        // de baixo para cima: o andar de cima cobre a base do de baixo
+        for (let i = andares.length - 1; i >= 0; i--) {
+            const a = andares[i];
+            const esq = cx - a.larg / 2, dir = cx + a.larg / 2;
+            const cortes = Math.max(4, Math.round(a.larg / 24));
+            const passo = a.larg / cortes;
+
+            let d = `M${cx},${a.topo} Q${r(cx - a.larg * 0.16)},${r(a.topo + (a.base - a.topo) * 0.62)} ${r(esq)},${a.base}`;
+            let borda = `M${r(esq)},${a.base}`;
+            for (let k = 0; k < cortes; k++) {
+                const x0 = esq + k * passo, x1 = x0 + passo;
+                d += ` Q${r(x0 + passo / 2)},${a.base + 9} ${r(x1)},${a.base}`;
+                borda += ` Q${r(x0 + passo / 2)},${a.base + 9} ${r(x1)},${a.base}`;
+            }
+            d += ` Q${r(cx + a.larg * 0.16)},${r(a.topo + (a.base - a.topo) * 0.62)} ${cx},${a.topo} Z`;
+
+            galhos += `<path d="${d}" fill="url(#natalGalho)"/>` +
+                // sombra suave do lado direito, para dar volume
+                `<path d="${d}" fill="url(#natalSombra)"/>`;
+            neve += `<path d="${borda}" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="9 7" opacity=".92"/>`;
+
+            // cordão de luzes atravessando o andar, caindo da esquerda para a direita
+            const p0 = { x: cx - a.larg * 0.36, y: a.topo + (a.base - a.topo) * 0.42 };
+            const p2 = { x: cx + a.larg * 0.40, y: a.topo + (a.base - a.topo) * 0.78 };
+            const p1 = { x: cx, y: p2.y + 14 };
+            fios += `<path d="M${r(p0.x)},${r(p0.y)} Q${r(p1.x)},${r(p1.y)} ${r(p2.x)},${r(p2.y)}" fill="none" stroke="#14532d" stroke-width="1.1" opacity=".8"/>`;
+            const qtd = Math.max(4, Math.round(a.larg / 26));
+            for (let k = 0; k <= qtd; k++) {
+                const p = pontoQ(p0, p1, p2, k / qtd);
+                const cor = CORES_LUZ[nLuz % CORES_LUZ.length];
+                luzes += `<circle class="bulbo d${nLuz % 6}" cx="${r(p.x)}" cy="${r(p.y + 2.5)}" r="3.1" fill="${cor}" filter="url(#natalLuz)"/>`;
+                nLuz++;
+            }
+        }
+
+        // bolas: posição, raio e cor fixos — a árvore é sempre igual
+        const BOLAS = [
+            [98, 100, 6, 'Vermelha'], [134, 106, 5.5, 'Dourada'],
+            [80, 140, 6.5, 'Azul'], [118, 146, 6, 'Vermelha'], [152, 138, 5.5, 'Roxa'],
+            [66, 186, 7, 'Dourada'], [102, 192, 6.5, 'Roxa'], [140, 188, 7, 'Azul'], [170, 180, 6, 'Vermelha'],
+            [50, 232, 7.5, 'Vermelha'], [86, 238, 7, 'Azul'], [124, 236, 7.5, 'Dourada'], [160, 232, 7, 'Vermelha'], [190, 226, 6.5, 'Roxa']
+        ];
+        const bolas = BOLAS.map(([x, y, raio, cor]) =>
+            `<rect x="${x - 2}" y="${y - raio - 3}" width="4" height="3.4" rx="1" fill="#d4a017"/>` +
+            `<circle cx="${x}" cy="${y}" r="${raio}" fill="url(#natalBola${cor})"/>` +
+            `<ellipse cx="${r(x - raio * 0.35)}" cy="${r(y - raio * 0.38)}" rx="${r(raio * 0.32)}" ry="${r(raio * 0.22)}" fill="#ffffff" opacity=".75"/>`
+        ).join('');
+
+        // faíscas em volta da árvore
+        const FAISCAS = [[30, 70, 7], [200, 92, 6], [16, 170, 5], [214, 160, 7], [40, 120, 4], [196, 40, 5], [36, 30, 5]];
+        const faiscas = FAISCAS.map(([x, y, t], k) =>
+            `<path class="faisca" style="animation-delay:${(k * 0.37).toFixed(2)}s" d="M${x},${y - t} Q${x},${y} ${x + t},${y} Q${x},${y} ${x},${y + t} Q${x},${y} ${x - t},${y} Q${x},${y} ${x},${y - t} Z" fill="#fde68a"/>`
+        ).join('');
+
+        const bola = (id, claro, escuro) =>
+            `<radialGradient id="natalBola${id}" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="${claro}"/><stop offset="1" stop-color="${escuro}"/></radialGradient>`;
+
+        return `<svg class="natal-arvore" viewBox="0 0 230 300" aria-hidden="true">
         <defs>
-            <linearGradient id="natalVerde" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/>
+            <linearGradient id="natalGalho" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#2f9e57"/><stop offset=".55" stop-color="#1f7a43"/><stop offset="1" stop-color="#0f5130"/>
             </linearGradient>
-            <linearGradient id="natalVerdeEscuro" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#14532d"/>
+            <linearGradient id="natalSombra" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#052e16" stop-opacity=".28"/>
             </linearGradient>
-            <radialGradient id="natalBrilho"><stop offset="0" stop-color="#fef08a"/><stop offset="1" stop-color="#fef08a" stop-opacity="0"/></radialGradient>
+            <radialGradient id="natalAura"><stop offset="0" stop-color="#fef3c7" stop-opacity=".95"/><stop offset="1" stop-color="#fef3c7" stop-opacity="0"/></radialGradient>
+            <linearGradient id="natalOuro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#d97706"/></linearGradient>
+            <filter id="natalLuz" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            ${bola('Vermelha', '#fca5a5', '#b91c1c')}${bola('Dourada', '#fef08a', '#ca8a04')}
+            ${bola('Azul', '#93c5fd', '#1d4ed8')}${bola('Roxa', '#d8b4fe', '#7e22ce')}
         </defs>
-        <!-- tronco e vaso -->
-        <rect x="40" y="88" width="12" height="9" fill="#78350f"/>
-        <path d="M30 96 H62 L58 110 H34 Z" fill="#b91c1c"/>
-        <rect x="28" y="94" width="36" height="5" rx="2" fill="#dc2626"/>
-        <rect x="28" y="95.5" width="36" height="1.4" fill="#facc15"/>
-        <!-- três andares de galhos, de baixo para cima -->
-        <path d="M8 90 Q46 80 84 90 L62 60 Q46 66 30 60 Z" fill="url(#natalVerdeEscuro)"/>
-        <path d="M14 68 Q46 58 78 68 L58 40 Q46 45 34 40 Z" fill="url(#natalVerde)"/>
-        <path d="M22 46 Q46 38 70 46 L46 16 Z" fill="url(#natalVerde)"/>
-        <!-- festão dourado -->
-        <path d="M24 44 Q46 54 68 42" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M17 66 Q46 78 75 64" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M11 88 Q46 100 81 86" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>
-        <!-- bolas -->
-        <circle class="brilho" cx="36" cy="36" r="3.2" fill="#ef4444"/>
-        <circle class="brilho b2" cx="54" cy="31" r="2.8" fill="#3b82f6"/>
-        <circle class="brilho b3" cx="28" cy="58" r="3.4" fill="#facc15"/>
-        <circle class="brilho b4" cx="48" cy="55" r="3" fill="#ef4444"/>
-        <circle class="brilho" cx="64" cy="57" r="3.2" fill="#a855f7"/>
-        <circle class="brilho b2" cx="22" cy="80" r="3.4" fill="#3b82f6"/>
-        <circle class="brilho b3" cx="40" cy="78" r="3.2" fill="#ef4444"/>
-        <circle class="brilho b4" cx="58" cy="81" r="3.4" fill="#facc15"/>
-        <circle class="brilho" cx="72" cy="78" r="3" fill="#ef4444"/>
-        <!-- reflexo nas bolas -->
-        <g fill="#ffffff" opacity=".7">
-            <circle cx="35" cy="35" r=".9"/><circle cx="27" cy="57" r=".9"/><circle cx="21" cy="79" r=".9"/>
-            <circle cx="47" cy="54" r=".8"/><circle cx="57" cy="80" r=".9"/><circle cx="63" cy="56" r=".9"/>
+        ${faiscas}
+        <!-- tronco -->
+        <rect x="104" y="250" width="22" height="20" rx="2" fill="#7c4a1e"/>
+        <rect x="104" y="250" width="7" height="20" fill="#9a5b26"/>
+        ${galhos}${neve}${fios}${bolas}${luzes}
+        <!-- estrela com aura e raios -->
+        <circle cx="${cx}" cy="34" r="30" fill="url(#natalAura)"/>
+        <g class="raios" opacity=".75">
+            ${Array.from({ length: 12 }, (_, k) => `<rect x="${cx - 0.9}" y="6" width="1.8" height="15" rx=".9" fill="#fde68a" transform="rotate(${k * 30} ${cx} 34)"/>`).join('')}
         </g>
-        <!-- estrela -->
-        <circle cx="46" cy="12" r="11" fill="url(#natalBrilho)"/>
-        <path class="estrela" d="M46 3 L48.6 9.2 L55.2 9.6 L50.1 13.8 L51.8 20.2 L46 16.6 L40.2 20.2 L41.9 13.8 L36.8 9.6 L43.4 9.2 Z"
-              fill="#facc15" stroke="#ca8a04" stroke-width=".8" stroke-linejoin="round"/>
+        <path class="estrela" d="M115 16 L120.3 28.6 L133.9 29.6 L123.5 38.4 L126.8 51.6 L115 44.4 L103.2 51.6 L106.5 38.4 L96.1 29.6 L109.7 28.6 Z"
+              fill="url(#natalOuro)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/>
         <!-- presentes -->
-        <rect x="64" y="100" width="14" height="11" rx="1.5" fill="#2563eb"/>
-        <rect x="70" y="100" width="2.4" height="11" fill="#facc15"/>
-        <rect x="64" y="104.5" width="14" height="2.2" fill="#facc15"/>
-        <rect x="12" y="102" width="13" height="9" rx="1.5" fill="#db2777"/>
-        <rect x="17.3" y="102" width="2.4" height="9" fill="#ffffff"/>
+        <rect x="58" y="262" width="40" height="30" rx="3" fill="#dc2626"/>
+        <rect x="58" y="262" width="40" height="7" fill="#ef4444"/>
+        <rect x="75" y="262" width="6" height="30" fill="#fde047"/>
+        <path d="M78 262 C70 250 62 256 72 262 M78 262 C86 250 94 256 84 262" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+        <rect x="134" y="268" width="34" height="24" rx="3" fill="#2563eb"/>
+        <rect x="134" y="268" width="34" height="6" fill="#3b82f6"/>
+        <rect x="148" y="268" width="6" height="24" fill="#ffffff"/>
+        <path d="M151 268 C144 258 137 263 146 268 M151 268 C158 258 165 263 156 268" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+        <rect x="100" y="274" width="28" height="18" rx="3" fill="#16a34a"/>
+        <rect x="111" y="274" width="5" height="18" fill="#fde047"/>
+        <!-- neve no chão -->
+        <ellipse cx="${cx}" cy="294" rx="104" ry="6" fill="#ffffff" opacity=".85"/>
     </svg>`;
+    }
 
     // ---------------------------------------------------------- neve
     function começarNeve() {
@@ -337,11 +416,9 @@
             logo.insertAdjacentHTML('beforeend', GORRO);
         }
 
-        const faixa = document.querySelector('#faixaPromocao .container');
-        if (faixa) {
-            faixa.classList.add('natal-faixa-container');
-            faixa.insertAdjacentHTML('beforeend', ARVORE);
-        }
+        // Árvore fixa, em todas as páginas.
+        document.body.insertAdjacentHTML('beforeend', montarArvore());
+
 
         const rodape = document.querySelector('.main-footer .container') || document.querySelector('.main-footer');
         if (rodape) {
