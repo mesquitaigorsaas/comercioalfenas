@@ -467,6 +467,42 @@
 
         .listing-card .listing-footer { margin-top: auto; }
 
+        /* Cards que vendem o destaque: só a imagem, ocupando o card
+           inteiro, com a mesma altura dos cards de loja da fileira. */
+        .card-vitrine {
+            background: #0f172a;
+            border: none;
+        }
+
+        .card-vitrine a {
+            display: block;
+            height: 100%;
+        }
+
+        .card-vitrine img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            min-height: 100%;
+            object-fit: cover;
+            object-position: center top;
+        }
+
+        /* A primeira fileira fica sempre completa: com 3 colunas o
+           Mesquita SaaS + 2 cards; com 2 ou 1 coluna, + 1 card. */
+        @media (max-width: 1024px) {
+            .card-vitrine-3 { display: none; }
+        }
+
+        @media (max-width: 820px) {
+            .card-vitrine-2 { display: none; }
+        }
+
+        /* Uma loja por fileira (celular): a imagem aparece inteira. */
+        @media (max-width: 520px) {
+            .card-vitrine img { height: auto; aspect-ratio: 600 / 1050; }
+        }
+
         .listing-card:hover {
             transform: translateY(-4px);
         }
@@ -1235,8 +1271,24 @@
                     return;
                 }
 
-                container.innerHTML = ''; 
-                data.forEach(anuncio => {
+                container.innerHTML = '';
+
+                // Na vitrine da página inicial (sem categoria escolhida),
+                // a primeira fileira é: o Mesquita SaaS, como exemplo de
+                // loja em destaque, e ao lado dele os 3 cards que vendem
+                // o destaque. As outras lojas seguem logo abaixo, na
+                // ordem de sempre.
+                const vitrineDaHome = !categoriaFiltro;
+                let exemplo = null;
+                if (vitrineDaHome) {
+                    const i = data.findIndex((a) => /mesquita\s*saas/i.test(a.titulo || ''));
+                    if (i >= 0) {
+                        exemplo = data[i];
+                        data = data.slice(0, i).concat(data.slice(i + 1));
+                    }
+                }
+
+                const montarCard = (anuncio) => {
                     const card = document.createElement('div');
                     card.className = 'listing-card';
                     // Onde o card do anúncio é construído, adicione a tag <a> ao redor ou no container:
@@ -1254,7 +1306,26 @@ card.innerHTML = `
     ${montarPeDoCard(anuncio)}
 `;
                     container.appendChild(card);
-                });
+                };
+
+                if (exemplo) montarCard(exemplo);
+                if (vitrineDaHome) {
+                    // Os textos estão desenhados nas imagens; o alt repete
+                    // para leitor de tela e buscador.
+                    const zap = 'https://wa.me/5531999347032?text=' + encodeURIComponent(
+                        'Olá! Vim pelo site do Guia Comercial Alfenas e quero colocar minha loja em destaque por R$ 9,90/mês.');
+                    [
+                        ['destaque-1.jpg', 'Apareça primeiro para quem procura o seu segmento. Por apenas R$ 9,90 por mês. Quero destaque.'],
+                        ['destaque-2.jpg', 'Sua loja em destaque aqui na página principal. Por apenas R$ 9,90 por mês. Quero destaque.'],
+                        ['destaque-3.jpg', 'Este espaço pode ser da sua loja: topo da sua categoria e vitrine da página inicial. Por apenas R$ 9,90 por mês. Quero destaque.']
+                    ].forEach(([arquivo, texto], n) => {
+                        const card = document.createElement('div');
+                        card.className = `listing-card card-vitrine card-vitrine-${n + 1}`;
+                        card.innerHTML = `<a href="${zap}" target="_blank" rel="noopener"><img src="assets/img/vitrine/${arquivo}" alt="${texto}" width="600" height="1050"></a>`;
+                        container.appendChild(card);
+                    });
+                }
+                data.forEach(montarCard);
 
             } catch (err) {
                 console.error('Erro ao carregar anúncios:', err.message);
