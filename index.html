@@ -1304,12 +1304,15 @@
 
                 container.innerHTML = '';
 
-                // Na vitrine da página inicial (sem categoria escolhida),
-                // a primeira fileira é: o Mesquita SaaS, como exemplo de
-                // loja em destaque, e ao lado dele os 3 cards que vendem
-                // o destaque. As outras lojas seguem logo abaixo, na
-                // ordem de sempre.
-                const vitrineDaHome = !categoriaFiltro;
+                // Vitrine da página inicial (aberta sem busca nenhuma):
+                // só o Mesquita SaaS, como exemplo de loja em destaque, e
+                // ao lado dele os 3 cards que vendem o destaque.
+                //
+                // As outras lojas continuam a um clique: num azulejo de
+                // categoria, ou no BUSCAR com "Todas as Categorias" (que
+                // manda ?categoria= vazio no endereço e cai na lista
+                // completa, sem a vitrine).
+                const vitrineDaHome = !categoriaFiltro && !urlParams.has('categoria');
                 let exemplo = null;
                 if (vitrineDaHome) {
                     const i = data.findIndex((a) => /mesquita\s*saas/i.test(a.titulo || ''));
@@ -1360,7 +1363,7 @@ card.innerHTML = `
                         container.appendChild(card);
                     });
                 }
-                data.forEach(montarCard);
+                if (!vitrineDaHome) data.forEach(montarCard);
 
             } catch (err) {
                 console.error('Erro ao carregar anúncios:', err.message);
