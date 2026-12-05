@@ -306,8 +306,8 @@
             border-top: 1px solid #1e293b;
         }
         .faixa-promocao {
-            background-color: #ff6600;
-            color: #ffffff;
+            background-color: #ffcc00;
+            color: #1e293b;
             text-align: center;
             padding: 14px 20px;
             display: none;
@@ -337,9 +337,17 @@
             opacity: 0.92;
         }
 
+        .faixa-promocao p strong {
+            color: #c2410c;
+        }
+
+        .faixa-promocao p s {
+            font-weight: 600;
+        }
+
         .faixa-promocao a {
-            background-color: #ffffff;
-            color: #ff6600;
+            background-color: #1e293b;
+            color: #ffcc00;
             padding: 9px 20px;
             border-radius: 6px;
             font-weight: 700;
@@ -349,7 +357,7 @@
         }
 
         .faixa-promocao a:hover {
-            background-color: #1e293b;
+            background-color: #ff6600;
             color: #ffffff;
         }
 
@@ -396,16 +404,13 @@
         </div>
     </header>
 
-    <!-- Mesma faixa da página inicial. Sem ela, quem chega direto
-         aqui vê R$ 29,70 e não fica sabendo que até 30/09 não paga
-         nada. Some sozinha em 01/10/2026, junto com a promoção. -->
+    <!-- Mesma faixa amarela da página inicial. -->
     <section class="faixa-promocao" id="faixaPromocao">
         <div class="container">
             <p>
-                ATÉ 30/09/2026 O CADASTRO É GRÁTIS
-                <span>&mdash; estes valores passam a valer em 01/10</span>
+                O plano Trimestral que era <s>R$ 29,70</s> agora é <strong>GRÁTIS!</strong>
             </p>
-            <a href="auth/cadastro.html">CADASTRAR AGORA</a>
+            <a href="auth/cadastro.html?plano=trimestral">CADASTRAR AGORA</a>
         </div>
     </section>
 
@@ -425,8 +430,8 @@
                 
                 <div class="plan-card">
                     <div class="plan-card-header">
-                        <img src="assets/img/planos/plano-trimestral.jpg" alt="Plano Trimestral por R$ 29,70, equivale a R$ 9,90 por mês">
-                        <h3 class="so-para-leitor">Plano Trimestral — R$ 29,70, equivale a R$ 9,90 por mês</h3>
+                        <img src="assets/img/planos/plano-trimestral-gratis.jpg" alt="Plano Trimestral GRÁTIS: era R$ 29,70, agora é grátis">
+                        <h3 class="so-para-leitor">Plano Trimestral — GRÁTIS (era R$ 29,70)</h3>
                     </div>
                     <div class="plan-card-body">
                         <ul class="plan-features">
@@ -438,7 +443,7 @@
                             <li><i class="fa-solid fa-check"></i> Espaço para logomarca : Sim</li>
                             <li><i class="fa-solid fa-check"></i> Horário De Funcionamento : Sim</li>
                         </ul>
-                        <a href="auth/cadastro.html?plano=trimestral" class="btn-choose">CONTRATAR PLANO</a>
+                        <a href="auth/cadastro.html?plano=trimestral" class="btn-choose">CADASTRAR GRÁTIS</a>
                     </div>
                 </div>
 
