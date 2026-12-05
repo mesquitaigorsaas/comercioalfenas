@@ -13,8 +13,7 @@
      - "Feliz 2027" com taças brindando, fixo no canto direito, no
        mesmo lugar onde ficava a árvore de Natal;
      - Auld Lang Syne ("Valsa da Despedida", tradicional, domínio
-       público) em caixinha de música, bem baixinho, começando no
-       primeiro clique, com botão para ligar e desligar;
+       público) em caixinha de música, uma vez, bem baixinho;
      - linha de Feliz Ano Novo no rodapé.
 
    Para ver antes da data: abra qualquer página com ?tema=anonovo
@@ -48,7 +47,7 @@
     .ano-chapeu { position: absolute; pointer-events: none; width: 28px; left: 84px; top: -20px; transform: rotate(-12deg); }
     @media (max-width: 900px) { .ano-chapeu { width: 22px; left: 66px; top: -15px; } }
 
-    .ano-ceu { position: fixed; inset: 0; pointer-events: none; z-index: 900; }
+    .ano-ceu { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 900; }
 
     /* "2027" com as taças: no cabeçalho, à esquerda da logo, com a
        mesma altura da imagem da logo (60px; 46px até 900px). Mostra só
@@ -71,28 +70,6 @@
     @media (prefers-reduced-motion: reduce) {
         .ano-2027 *, .ano-luzes .lampada { animation: none !important; }
     }
-
-    .ano-musica {
-        position: fixed; left: 16px; bottom: 16px; z-index: 1003;
-        width: 44px; height: 44px; border-radius: 50%;
-        border: 2px solid #ffffff; background: #b45309; color: #ffffff;
-        box-shadow: 0 4px 14px rgba(0,0,0,.18);
-        display: flex; align-items: center; justify-content: center;
-        cursor: pointer; font-size: 1.05rem; padding: 0;
-        transition: transform .2s, background-color .2s;
-    }
-    .ano-musica:hover { transform: scale(1.08); }
-    .ano-musica.desligada { background: #64748b; }
-    .ano-musica.desligada::after {
-        content: ''; position: absolute; width: 26px; height: 2px; background: #ffffff;
-        transform: rotate(-45deg); border-radius: 2px;
-    }
-    .ano-musica .dica {
-        position: absolute; left: 52px; white-space: nowrap; background: #0f172a; color: #ffffff;
-        font-size: .75rem; padding: 6px 10px; border-radius: 6px; opacity: 0; pointer-events: none;
-        transition: opacity .2s; font-family: 'Segoe UI', sans-serif;
-    }
-    .ano-musica:hover .dica, .ano-musica:focus-visible .dica { opacity: 1; }
 
     .ano-mensagem { text-align: center; color: #fde68a; font-size: .9rem; margin-bottom: 10px; }
     `;
@@ -269,11 +246,12 @@
         ['G5',1.5],['E5',.5],['E5',1],['C5',1], ['D5',1.5],['C5',.5],['D5',1],['E5',.5],['D5',.5],
         ['C5',1.5],['A4',.5],['A4',1],['G4',1], ['C5',4]
     ];
-    const BATIDA = 0.4, VOLUME = 0.05, PAUSA = 5;
-    let audio = null, saida = null, tocando = false, proxima = null;
-    const CHAVE = 'anonovo-musica';
-    const pref = () => { try { return localStorage.getItem(CHAVE); } catch (e) { return null; } };
-    const guardar = (v) => { try { localStorage.setItem(CHAVE, v); } catch (e) {} };
+    const BATIDA = 0.4, VOLUME = 0.05;
+
+    // Toca UMA vez a cada acesso a cada página, sem botão. Tenta começar
+    // ao abrir; se o navegador bloquear som automático, começa no
+    // primeiro clique, toque ou tecla na página.
+    let audio = null, saida = null, jaTocou = false;
 
     function nota(freq, quando, dur) {
         const o1 = audio.createOscillator(), o2 = audio.createOscillator(), g = audio.createGain(), g2 = audio.createGain();
@@ -286,49 +264,30 @@
         g.gain.exponentialRampToValueAtTime(0.0001, fim);
         o1.start(quando); o2.start(quando); o1.stop(fim); o2.stop(fim);
     }
-    function volta() {
-        if (!tocando) return;
+    function tocarUmaVez() {
+        if (jaTocou || !audio || audio.state !== 'running') return;
+        jaTocou = true;
         let t = audio.currentTime + 0.1;
         for (const [n, b] of MELODIA) { nota(N[n], t, b * BATIDA); t += b * BATIDA; }
-        proxima = setTimeout(volta, (t - audio.currentTime + PAUSA) * 1000);
     }
-    function ligar() {
-        if (tocando) return;
+    function iniciarMusica() {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
-        if (!audio) { audio = new Ctx(); saida = audio.createGain(); saida.gain.value = VOLUME; saida.connect(audio.destination); }
-        audio.resume(); tocando = true; volta(); atualizar();
+        audio = new Ctx();
+        saida = audio.createGain(); saida.gain.value = VOLUME; saida.connect(audio.destination);
+        audio.onstatechange = tocarUmaVez;
+        const p = audio.resume();
+        if (p && p.catch) p.catch(() => {});
+        tocarUmaVez();
+        const primeiro = () => {
+            ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.removeEventListener(ev, primeiro, true));
+            if (jaTocou) return;
+            const q = audio.resume();
+            if (q && q.then) q.then(tocarUmaVez).catch(() => {});
+            tocarUmaVez();
+        };
+        ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, primeiro, true));
     }
-    function desligar() { tocando = false; clearTimeout(proxima); if (audio) audio.suspend(); atualizar(); }
-
-    let botao;
-    function atualizar() {
-        if (!botao) return;
-        botao.classList.toggle('desligada', !tocando);
-        const t = tocando ? 'Desligar a música de Ano Novo' : 'Tocar a música de Ano Novo';
-        botao.setAttribute('aria-label', t);
-        botao.querySelector('.dica').textContent = t;
-    }
-    function criarBotao() {
-        botao = document.createElement('button');
-        botao.type = 'button';
-        botao.className = 'ano-musica desligada';
-        botao.innerHTML = '<i class="fa-solid fa-music" aria-hidden="true"></i><span class="dica"></span>';
-        botao.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (tocando) { desligar(); guardar('off'); } else { ligar(); guardar('on'); }
-        });
-        document.body.appendChild(botao);
-        atualizar();
-        if (pref() !== 'off') {
-            const primeiro = () => {
-                ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.removeEventListener(ev, primeiro, true));
-                if (pref() !== 'off') ligar();
-            };
-            ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, primeiro, true));
-        }
-    }
-
     // ---------------------------------------------------------- monta tudo
     function montar() {
         const cab = document.querySelector('.main-header');
@@ -356,7 +315,7 @@
         }
 
         começarCeu();
-        criarBotao();
+        iniciarMusica();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar);

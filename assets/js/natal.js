@@ -7,17 +7,16 @@
      - um gorro de Papai Noel na sacolinha da logo;
      - neve fina caindo (some para quem pediu ao sistema "reduzir
        movimento");
-     - uma caixinha de música tocando Jingle Bells bem baixinho;
+     - uma caixinha de música tocando Jingle Bells uma vez, bem baixinho;
      - uma linha de boas festas no rodapé.
 
    A música é gerada aqui mesmo pelo navegador (Web Audio), nota por
    nota, como uma caixinha de música: não há arquivo de áudio para
    baixar, nem direito autoral — a melodia é de 1857.
 
-   Navegador nenhum deixa um site tocar som sozinho ao abrir. Por isso
-   a música começa no primeiro toque/clique do visitante na página.
-   O botãozinho no canto liga e desliga; se a pessoa desligar, o site
-   lembra e não toca mais para ela.
+   Toca uma vez por acesso, sem botão. Tenta começar ao abrir a página;
+   se o navegador bloquear som automático, começa no primeiro toque ou
+   clique do visitante.
 
    Some sozinho a partir de 26/12/2026 (depois vem o tema de Ano Novo). Para tirar antes,
    basta apagar a linha <script src="assets/js/natal.js"> das páginas.
@@ -63,29 +62,7 @@
        centraliza o texto: as bolas cairiam em cima dele. */
     @media (max-width: 900px) { .natal-bolas { display: none; } }
 
-    .natal-neve { position: fixed; inset: 0; pointer-events: none; z-index: 900; }
-
-    .natal-musica {
-        position: fixed; left: 16px; bottom: 16px; z-index: 1001;
-        width: 44px; height: 44px; border-radius: 50%;
-        border: 2px solid #ffffff; background: #b91c1c; color: #ffffff;
-        box-shadow: 0 4px 14px rgba(0,0,0,.18);
-        display: flex; align-items: center; justify-content: center;
-        cursor: pointer; font-size: 1.05rem; padding: 0;
-        transition: transform .2s, background-color .2s;
-    }
-    .natal-musica:hover { transform: scale(1.08); }
-    .natal-musica.desligada { background: #64748b; }
-    .natal-musica.desligada::after {
-        content: ''; position: absolute; width: 26px; height: 2px; background: #ffffff;
-        transform: rotate(-45deg); border-radius: 2px;
-    }
-    .natal-musica .dica {
-        position: absolute; left: 52px; white-space: nowrap; background: #0f172a; color: #ffffff;
-        font-size: .75rem; padding: 6px 10px; border-radius: 6px; opacity: 0; pointer-events: none;
-        transition: opacity .2s; font-family: 'Segoe UI', sans-serif;
-    }
-    .natal-musica:hover .dica, .natal-musica:focus-visible .dica { opacity: 1; }
+    .natal-neve { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 900; }
 
     /* Árvore: no cabeçalho, à esquerda da logo, com a mesma altura da
        imagem da logo (60px; 46px até 900px de largura, como no
@@ -329,19 +306,15 @@
     ];
     const BATIDA = 0.3;          // segundos por batida
     const VOLUME = 0.05;         // bem baixinho
-    const PAUSA_ENTRE_VOLTAS = 5;
 
-    // A música tenta começar sozinha em todo acesso a cada página.
+    // Toca UMA vez a cada acesso a cada página, sem botão.
     //
-    // O navegador é quem decide se deixa: Chrome, Edge, Safari e Firefox
-    // bloqueiam som automático em site que a pessoa ainda não usou. Nesse
-    // caso a caixinha fica "armada" e começa no primeiro clique, toque ou
-    // tecla da pessoa na página. Em site que ela visita bastante, o Chrome
-    // passa a liberar o som direto. Não há como passar por cima disso.
-    //
-    // `querTocar` é o que o site quer; `tocando` é o que está soando.
-    // O botão desliga só naquela página: no próximo acesso, toca de novo.
-    let audio = null, saida = null, tocando = false, querTocar = true, proximaVolta = null;
+    // Tenta começar ao abrir a página. O navegador é quem decide se
+    // deixa: Chrome, Edge, Safari e Firefox bloqueiam som automático em
+    // site que a pessoa ainda não usou. Nesse caso a música fica
+    // "armada" e começa no primeiro clique, toque ou tecla na página.
+    // Não há como passar por cima disso.
+    let audio = null, saida = null, jaTocou = false;
 
     function nota(freq, quando, dur) {
         // caixinha de música: ataque rápido, som que vai sumindo
@@ -356,83 +329,35 @@
         g.gain.exponentialRampToValueAtTime(0.0001, fim);
         o1.start(quando); o2.start(quando); o1.stop(fim); o2.stop(fim);
     }
-    function tocarVolta() {
-        if (!tocando) return;
+    function tocarUmaVez() {
+        if (jaTocou || !audio || audio.state !== 'running') return;
+        jaTocou = true;
         let t = audio.currentTime + 0.1;
         for (const [n, b] of MELODIA) { nota(N[n], t, b * BATIDA); t += b * BATIDA; }
-        const duracao = t - audio.currentTime + PAUSA_ENTRE_VOLTAS;
-        proximaVolta = setTimeout(tocarVolta, duracao * 1000);
     }
-    function prepararAudio() {
-        if (audio) return true;
+    function iniciarMusica() {
         const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return false;
+        if (!Ctx) return;
         audio = new Ctx();
         saida = audio.createGain();
         saida.gain.value = VOLUME;
         saida.connect(audio.destination);
-        // Começa a tocar no instante em que o navegador libera o som.
-        audio.onstatechange = () => {
-            if (audio.state === 'running' && querTocar && !tocando) começarVoltas();
-        };
-        return true;
-    }
-    function começarVoltas() {
-        tocando = true;
-        tocarVolta();
-        atualizarBotao();
-    }
-    function ligarMusica() {
-        querTocar = true;
-        if (!prepararAudio()) return;
-        // Se o navegador deixar, fica "running" e o onstatechange (ou a
-        // linha abaixo) começa as voltas. Se não deixar, fica esperando.
+        // Toca no instante em que o navegador libera o som.
+        audio.onstatechange = tocarUmaVez;
         const p = audio.resume();
         if (p && p.catch) p.catch(() => {});
-        if (audio.state === 'running' && !tocando) começarVoltas();
-        atualizarBotao();
-    }
-    function desligarMusica() {
-        querTocar = false;
-        tocando = false;
-        clearTimeout(proximaVolta);
-        if (audio) audio.suspend();
-        atualizarBotao();
-    }
-
-    let botao;
-    function atualizarBotao() {
-        if (!botao) return;
-        // Aceso enquanto a música toca ou está esperando o navegador liberar.
-        botao.classList.toggle('desligada', !(tocando || querTocar));
-        const texto = (tocando || querTocar) ? 'Desligar a música de Natal' : 'Tocar a música de Natal';
-        botao.setAttribute('aria-label', texto);
-        botao.querySelector('.dica').textContent = texto;
-    }
-    function criarBotao() {
-        botao = document.createElement('button');
-        botao.type = 'button';
-        botao.className = 'natal-musica desligada';
-        botao.innerHTML = '<i class="fa-solid fa-music" aria-hidden="true"></i><span class="dica"></span>';
-        botao.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (querTocar) desligarMusica();
-            else ligarMusica();
-        });
-        document.body.appendChild(botao);
-
-        // Tenta tocar já, ao abrir a página.
-        ligarMusica();
+        tocarUmaVez();
 
         // Se o navegador segurou, o primeiro clique/toque/tecla libera.
-        const primeiro = (ev) => {
-            if (botao.contains(ev.target)) return;   // o botão cuida de si
-            ['pointerdown', 'keydown', 'touchstart'].forEach((t) => document.removeEventListener(t, primeiro, true));
-            if (querTocar) ligarMusica();
+        const primeiro = () => {
+            ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.removeEventListener(ev, primeiro, true));
+            if (jaTocou) return;
+            const q = audio.resume();
+            if (q && q.then) q.then(tocarUmaVez).catch(() => {});
+            tocarUmaVez();
         };
-        ['pointerdown', 'keydown', 'touchstart'].forEach((t) => document.addEventListener(t, primeiro, true));
+        ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, primeiro, true));
     }
-
     // ---------------------------------------------------------- monta tudo
     function montar() {
         const cab = document.querySelector('.main-header');
@@ -490,7 +415,7 @@
         }
 
         começarNeve();
-        criarBotao();
+        iniciarMusica();
     }
 
     if (document.readyState === 'loading') {
