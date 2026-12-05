@@ -1,7 +1,7 @@
 /* =====================================================================
    As regras comerciais do guia, num lugar só.
 
-   O plano trimestral (que era R$ 29,70) agora é grátis, sem data para
+   O plano trimestral (que era R$ 29,90) agora é grátis, sem data para
    acabar. Quem se cadastra sem escolher plano entra como trimestral.
    Semestral e anual continuam pagos.
 
