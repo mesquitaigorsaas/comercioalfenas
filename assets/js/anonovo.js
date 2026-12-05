@@ -43,16 +43,22 @@
     @keyframes ano-pisca { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
     .logo.ano-logo { position: relative; }
-    .ano-chapeu { position: absolute; pointer-events: none; width: 12%; max-width: 30px; left: 4%; top: -34%; transform: rotate(-12deg); }
+    /* O chapéu vai na sacolinha, que agora começa depois do 2027
+       (66px + 8px de espaço; 51px + 8px até 900px). */
+    .ano-chapeu { position: absolute; pointer-events: none; width: 28px; left: 84px; top: -20px; transform: rotate(-12deg); }
+    @media (max-width: 900px) { .ano-chapeu { width: 22px; left: 66px; top: -15px; } }
 
     .ano-ceu { position: fixed; inset: 0; pointer-events: none; z-index: 900; }
 
+    /* "2027" com as taças: no cabeçalho, à esquerda da logo, com a
+       mesma altura da imagem da logo (60px; 46px até 900px). Mostra só
+       o recorte do 2027 e das taças (viewBox no SVG), proporção 210:190. */
     .ano-2027 {
-        position: fixed; z-index: 1002; pointer-events: none;
-        top: 84px; right: max(12px, calc((100vw - 1200px) / 2 + 6px));
-        width: 230px; height: 300px;
-        filter: drop-shadow(0 10px 14px rgba(15, 23, 42, .28));
+        display: block; flex: none; pointer-events: none;
+        height: 60px; width: 66px;
+        filter: drop-shadow(0 2px 3px rgba(15, 23, 42, .2));
     }
+    @media (max-width: 900px) { .ano-2027 { height: 46px; width: 51px; } }
     .ano-2027 .brilha { animation: ano-pisca 2.2s ease-in-out infinite; }
     .ano-2027 .faisca { transform-box: fill-box; transform-origin: center; animation: ano-faisca 2.4s ease-in-out infinite; }
     @keyframes ano-faisca { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
@@ -62,8 +68,6 @@
     .ano-2027 .taca-dir { transform-box: fill-box; transform-origin: bottom center; animation: ano-brinde-d 3.2s ease-in-out infinite; }
     @keyframes ano-brinde-e { 0%, 60%, 100% { transform: rotate(0); } 75% { transform: rotate(7deg); } }
     @keyframes ano-brinde-d { 0%, 60%, 100% { transform: rotate(0); } 75% { transform: rotate(-7deg); } }
-    @media (max-width: 1100px) { .ano-2027 { width: 170px; height: 222px; } }
-    @media (max-width: 700px) { .ano-2027 { top: auto; bottom: 10px; right: 8px; width: 86px; height: 112px; } }
     @media (prefers-reduced-motion: reduce) {
         .ano-2027 *, .ano-luzes .lampada { animation: none !important; }
     }
@@ -140,14 +144,14 @@
 
         const taca = (classe, x) => `
             <g class="${classe}">
-                <path d="M${x - 15},178 L${x + 15},178 L${x + 11},214 Q${x},226 ${x - 11},214 Z" fill="#ffffff" fill-opacity=".35" stroke="#fef3c7" stroke-width="1.6"/>
+                <path d="M${x - 15},178 L${x + 15},178 L${x + 11},214 Q${x},226 ${x - 11},214 Z" fill="#ffffff" fill-opacity=".35" stroke="#b45309" stroke-width="2.4"/>
                 <path d="M${x - 13},190 L${x + 13},190 L${x + 10.5},213 Q${x},224 ${x - 10.5},213 Z" fill="url(#anoChampanhe)"/>
-                <rect x="${x - 1.5}" y="222" width="3" height="34" fill="#fef3c7"/>
-                <ellipse cx="${x}" cy="258" rx="13" ry="3.5" fill="#fef3c7"/>
+                <rect x="${x - 2}" y="222" width="4" height="34" fill="#d97706"/>
+                <ellipse cx="${x}" cy="258" rx="13" ry="3.5" fill="#d97706"/>
                 <path d="M${x - 9},182 L${x - 7},208" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
             </g>`;
 
-        return `<svg class="ano-2027" viewBox="0 0 230 300" aria-hidden="true">
+        return `<svg class="ano-2027" viewBox="10 88 210 190" aria-hidden="true">
         <defs>
             <linearGradient id="anoOuro" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stop-color="#fff7c2"/><stop offset=".45" stop-color="#facc15"/><stop offset=".55" stop-color="#eab308"/><stop offset="1" stop-color="#b45309"/>
@@ -340,7 +344,8 @@
         const logo = document.querySelector('.main-header .logo');
         if (logo) { logo.classList.add('ano-logo'); logo.insertAdjacentHTML('beforeend', CHAPEU); }
 
-        document.body.insertAdjacentHTML('beforeend', montarEnfeite());
+        // "2027" à esquerda da logo, dentro do mesmo link.
+        if (logo) logo.insertAdjacentHTML('afterbegin', montarEnfeite());
 
         const rodape = document.querySelector('.main-footer .container') || document.querySelector('.main-footer');
         if (rodape) {
