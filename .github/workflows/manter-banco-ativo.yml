@@ -1,0 +1,46 @@
+# Mantém o projeto do Supabase acordado.
+#
+# No plano gratuito, o Supabase pausa o projeto depois de uns 7 dias sem
+# nenhum acesso, e o site passa a mostrar "Erro ao conectar com o banco
+# de dados" até alguém restaurar no painel (aconteceu em 05/12/2026).
+#
+# Esta tarefa faz uma consulta pequena (um anúncio, só o id) a cada
+# 3 dias. Usa o mesmo endereço e a mesma chave pública que o site usa,
+# lidos de assets/js/supabase-config.js — se o banco mudar de endereço,
+# ela acompanha sozinha.
+#
+# Se a consulta falhar, a execução fica vermelha na aba Actions do
+# GitHub e o dono do repositório recebe um e-mail: é o aviso de que o
+# banco caiu antes de algum visitante reparar.
+#
+# Dá para rodar na hora em Actions > Manter banco ativo > Run workflow.
+
+name: Manter banco ativo
+
+on:
+  schedule:
+    - cron: '0 12 */3 * *'   # 09:00 de Brasília, a cada 3 dias
+  workflow_dispatch:
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Consultar o banco
+        run: |
+          CONFIG=assets/js/supabase-config.js
+          URL=$(grep -oP "url:\s*'\K[^']+" "$CONFIG")
+          CHAVE=$(grep -oP "chavePublica:\s*'\K[^']+" "$CONFIG")
+
+          STATUS=$(curl -s -o resposta.json -w '%{http_code}' --max-time 30 \
+            "$URL/rest/v1/anuncios?select=id&limit=1" \
+            -H "apikey: $CHAVE" \
+            -H "Authorization: Bearer $CHAVE" || echo 000)
+
+          echo "Resposta do Supabase: HTTP $STATUS"
+          if [ "$STATUS" != "200" ]; then
+            echo "::error::O banco não respondeu (HTTP $STATUS). Veja se o projeto foi pausado no painel do Supabase."
+            exit 1
+          fi
