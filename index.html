@@ -474,18 +474,48 @@
             border: none;
         }
 
-        .card-vitrine a {
+        /* A imagem ocupa o que sobra acima do botão. */
+        .card-vitrine .vitrine-imagem {
             display: block;
-            height: 100%;
+            flex: 1 1 0;
+            min-height: 0;
+            overflow: hidden;
         }
 
         .card-vitrine img {
             display: block;
             width: 100%;
             height: 100%;
-            min-height: 100%;
             object-fit: cover;
             object-position: center top;
+        }
+
+        .vitrine-pe {
+            padding: 12px;
+            background: #0a0f1c;
+        }
+
+        .btn-quero-destaque {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 12px 10px;
+            border-radius: 8px;
+            background: #ffcc00;
+            color: #1e293b;
+            font-weight: 800;
+            font-size: 0.85rem;
+            letter-spacing: 0.4px;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .btn-quero-destaque:hover {
+            background: #ff6600;
+            color: #ffffff;
         }
 
         /* A primeira fileira fica sempre completa: com 3 colunas o
@@ -500,7 +530,8 @@
 
         /* Uma loja por fileira (celular): a imagem aparece inteira. */
         @media (max-width: 520px) {
-            .card-vitrine img { height: auto; aspect-ratio: 600 / 1050; }
+            .card-vitrine .vitrine-imagem { flex: none; }
+            .card-vitrine img { height: auto; aspect-ratio: 600 / 960; }
         }
 
         .listing-card:hover {
@@ -1321,7 +1352,11 @@ card.innerHTML = `
                     ].forEach(([arquivo, texto], n) => {
                         const card = document.createElement('div');
                         card.className = `listing-card card-vitrine card-vitrine-${n + 1}`;
-                        card.innerHTML = `<a href="${zap}" target="_blank" rel="noopener"><img src="assets/img/vitrine/${arquivo}" alt="${texto}" width="600" height="1050"></a>`;
+                        card.innerHTML = `
+                            <a class="vitrine-imagem" href="${zap}" target="_blank" rel="noopener"><img src="assets/img/vitrine/${arquivo}" alt="${texto}" width="600" height="960"></a>
+                            <div class="vitrine-pe">
+                                <a class="btn-quero-destaque" href="${zap}" target="_blank" rel="noopener"><i class="fa-solid fa-star"></i> QUERO SER DESTAQUE</a>
+                            </div>`;
                         container.appendChild(card);
                     });
                 }
