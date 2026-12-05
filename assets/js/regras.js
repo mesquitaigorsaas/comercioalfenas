@@ -1,10 +1,11 @@
 /* =====================================================================
    As regras comerciais do guia, num lugar só.
 
-   Até 30/09/2026 o cadastro é grátis. A partir de 01/10/2026 quem quer
-   anunciar escolhe e paga um plano.
+   O plano trimestral (que era R$ 29,70) agora é grátis, sem data para
+   acabar. Quem se cadastra sem escolher plano entra como trimestral.
+   Semestral e anual continuam pagos.
 
-   Essa data decide duas coisas em telas diferentes: se a faixa laranja
+   Esta regra decide coisas em telas diferentes: se a faixa amarela
    da página inicial aparece, e quantas fotos o anunciante pode subir.
    Se cada tela guardasse a própria cópia da data, bastaria mudar de
    ideia uma vez para o site ficar dizendo duas coisas ao mesmo tempo —
@@ -14,12 +15,14 @@
    ===================================================================== */
 window.REGRAS = {
 
-    // Último instante da promoção. Depois disto a faixa some e o
-    // pagamento entra no caminho do cadastro.
-    gratisAte: new Date('2026-09-30T23:59:59'),
+    // Último instante do grátis. `null` = grátis sem data para acabar
+    // (é o caso hoje). Para voltar a cobrar o trimestral, ponha uma
+    // data aqui, ex.: new Date('2027-06-30T23:59:59') — a faixa some
+    // e o pagamento volta ao caminho do cadastro sozinhos nessa data.
+    gratisAte: null,
 
     promocaoValendo() {
-        return new Date() <= this.gratisAte;
+        return this.gratisAte === null || new Date() <= this.gratisAte;
     },
 
     // Táxi e moto táxi não pagam, nem agora nem depois da promoção.
@@ -79,7 +82,9 @@ window.REGRAS = {
             return this.fotosDaCategoriaGratuita;
         }
 
-        if (this.promocaoValendo()) {
+        // Quem pagou semestral ou anual leva as fotos do seu plano,
+        // mesmo com o trimestral grátis valendo.
+        if (this.promocaoValendo() && !(plano === 'semestral' || plano === 'anual')) {
             return this.fotosNaPromocao;
         }
 

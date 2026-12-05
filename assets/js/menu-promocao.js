@@ -5,12 +5,12 @@
    anunciar. Enquanto o cadastro é grátis, mostrar uma tabela de preços
    antes é um desvio que só faz perder gente no caminho.
 
-   O menu PLANOS não muda. Ali a pessoa vai de propósito, para saber
-   quanto vai custar depois de 30/09 — e esconder isso durante uma
-   promoção gratuita levanta a suspeita de cobrança escondida.
+   O menu PLANOS não muda. Ali a pessoa vai de propósito, para ver o
+   trimestral grátis e os planos pagos (semestral e anual).
 
-   Em 01/10/2026 esta troca deixa de acontecer sozinha e os botões
-   voltam a levar para os planos, sem ninguém precisar mexer em nada.
+   O trimestral agora é grátis para sempre (regras.js). Se um dia
+   ganhar data de fim, nessa data esta troca deixa de acontecer
+   sozinha e os botões voltam a levar para os planos.
 
    Precisa de regras.js carregado antes.
    ===================================================================== */

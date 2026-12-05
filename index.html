@@ -645,15 +645,14 @@
         }
     
         /* ==========================================================
-           FAIXA DA PROMOÇÃO DE LANÇAMENTO
-           Aparece só enquanto a data de GRATIS_ATE não passou. A
-           regra fica no JavaScript, no fim da página: assim, quando
-           01/10/2026 chegar, a faixa some sozinha e ninguém precisa
-           lembrar de tirar.
+           FAIXA AMARELA: PLANO TRIMESTRAL GRÁTIS
+           Fica entre o cabeçalho e o banner. Aparece enquanto
+           REGRAS.promocaoValendo() for verdade (assets/js/regras.js);
+           hoje o grátis não tem data para acabar.
            ========================================================== */
         .faixa-promocao {
-            background-color: #ff6600;
-            color: #ffffff;
+            background-color: #ffcc00;
+            color: #1e293b;
             text-align: center;
             padding: 14px 20px;
             display: none;
@@ -683,9 +682,17 @@
             opacity: 0.92;
         }
 
+        .faixa-promocao p strong {
+            color: #c2410c;
+        }
+
+        .faixa-promocao p s {
+            font-weight: 600;
+        }
+
         .faixa-promocao a {
-            background-color: #ffffff;
-            color: #ff6600;
+            background-color: #1e293b;
+            color: #ffcc00;
             padding: 9px 20px;
             border-radius: 6px;
             font-weight: 700;
@@ -695,7 +702,7 @@
         }
 
         .faixa-promocao a:hover {
-            background-color: #1e293b;
+            background-color: #ff6600;
             color: #ffffff;
         }
 
@@ -740,15 +747,11 @@
     <section class="faixa-promocao" id="faixaPromocao">
         <div class="container">
             <p>
-                CADASTRE SUA LOJA GRÁTIS
-                <span>até 30/09/2026 — sem cartão, sem cobrança</span>
+                O plano Trimestral que era <s>R$ 29,70</s> agora é <strong>GRÁTIS!</strong>
             </p>
-            <!-- Vai direto para o cadastro, e não para os planos: enquanto
-                 a promoção vale não há o que escolher nem o que pagar, e
-                 mostrar uma tabela de preços a quem acabou de ler "grátis"
-                 só faz a pessoa desconfiar e desistir.
-                 Esta faixa some sozinha em 01/10/2026 (a data está em
-                 assets/js/regras.js), e o caminho curto morre com ela. -->
+            <!-- Vai direto para o cadastro, e não para os planos: quem
+                 acabou de ler "grátis" não precisa ver tabela de preços.
+                 O cadastro sem plano já entra como trimestral. -->
             <a href="auth/cadastro.html">QUERO ANUNCIAR</a>
         </div>
     </section>
@@ -950,14 +953,10 @@
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         // ==========================================================
-        // PROMOÇÃO DE LANÇAMENTO
+        // PLANO TRIMESTRAL GRÁTIS (para sempre)
         // ==========================================================
-        // A data mora em assets/js/regras.js, junto com o limite de
-        // fotos — as duas coisas mudam no mesmo dia, então mudam no
-        // mesmo lugar. Aqui só perguntamos se a promoção ainda vale.
-        //
-        // A faixa some sozinha em 01/10/2026, sem ninguém precisar
-        // lembrar de tirar.
+        // A regra mora em assets/js/regras.js, junto com o limite de
+        // fotos. Aqui só perguntamos se o grátis vale.
         if (window.REGRAS.promocaoValendo()) {
             document.getElementById("faixaPromocao").classList.add("visivel");
         }
