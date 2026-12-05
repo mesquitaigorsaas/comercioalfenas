@@ -19,11 +19,11 @@
    O botãozinho no canto liga e desliga; se a pessoa desligar, o site
    lembra e não toca mais para ela.
 
-   Some sozinho depois de 06/01/2027 (Dia de Reis). Para tirar antes,
+   Some sozinho a partir de 26/12/2026 (depois vem o tema de Ano Novo). Para tirar antes,
    basta apagar a linha <script src="assets/js/natal.js"> das páginas.
    ===================================================================== */
 (function () {
-    const FIM = new Date('2027-01-06T23:59:59');
+    const FIM = new Date('2026-12-25T23:59:59');   // some a partir de 26/12/2026
     if (new Date() > FIM) return;
 
     const semMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
