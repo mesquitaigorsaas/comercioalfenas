@@ -43,7 +43,10 @@
     @keyframes natal-pisca { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
     .logo.natal-logo { position: relative; }
-    .natal-gorro { position: absolute; pointer-events: none; width: 17%; max-width: 40px; left: 1%; top: -26%; transform: rotate(-14deg); }
+    /* O gorro vai na sacolinha, que agora começa depois da árvore
+       (46px + 8px de espaço; 35px + 8px até 900px). */
+    .natal-gorro { position: absolute; pointer-events: none; width: 38px; left: 56px; top: -16px; transform: rotate(-14deg); }
+    @media (max-width: 900px) { .natal-gorro { width: 29px; left: 44px; top: -12px; } }
 
     .natal-neve { position: fixed; inset: 0; pointer-events: none; z-index: 900; }
 
@@ -69,16 +72,15 @@
     }
     .natal-musica:hover .dica, .natal-musica:focus-visible .dica { opacity: 1; }
 
-    /* Árvore: fixa na tela, por cima de tudo, logo abaixo do botão
-       "+ CADASTRAR ANÚNCIO" e descendo até mais ou menos o meio do
-       banner. Fica no lugar ao rolar a página. Não recebe clique: o
-       que estiver embaixo dela continua clicável. */
+    /* Árvore: no cabeçalho, à esquerda da logo, com a mesma altura da
+       imagem da logo (60px; 46px até 900px de largura, como no
+       header.css). Proporção do desenho: 230 x 300. */
     .natal-arvore {
-        position: fixed; z-index: 1002; pointer-events: none;
-        top: 84px; right: max(12px, calc((100vw - 1200px) / 2 + 6px));
-        width: 230px; height: 300px;
-        filter: drop-shadow(0 10px 14px rgba(15, 23, 42, .28));
+        display: block; flex: none; pointer-events: none;
+        height: 60px; width: 46px;
+        filter: drop-shadow(0 2px 3px rgba(15, 23, 42, .2));
     }
+    @media (max-width: 900px) { .natal-arvore { height: 46px; width: 35px; } }
     .natal-arvore .bulbo { animation: natal-pisca 1.8s ease-in-out infinite; }
     .natal-arvore .d1 { animation-delay: .3s; } .natal-arvore .d2 { animation-delay: .6s; }
     .natal-arvore .d3 { animation-delay: .9s; } .natal-arvore .d4 { animation-delay: 1.2s; }
@@ -89,11 +91,6 @@
     @keyframes natal-gira { to { transform: rotate(360deg); } }
     .natal-arvore .estrela { transform-box: fill-box; transform-origin: center; animation: natal-estrela 3s ease-in-out infinite; }
     @keyframes natal-estrela { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
-    /* Notebook menor e tablet: árvore menor. */
-    @media (max-width: 1100px) { .natal-arvore { width: 170px; height: 222px; } }
-    /* Celular: pequena, no canto de baixo à direita (a música fica no
-       da esquerda), para não tampar o conteúdo. */
-    @media (max-width: 700px) { .natal-arvore { top: auto; bottom: 10px; right: 8px; width: 86px; height: 112px; } }
     @media (prefers-reduced-motion: reduce) {
         .natal-arvore .bulbo, .natal-arvore .faisca, .natal-arvore .raios, .natal-arvore .estrela, .natal-luzes .lampada { animation: none; }
     }
@@ -418,7 +415,8 @@
         }
 
         // Árvore fixa, em todas as páginas.
-        document.body.insertAdjacentHTML('beforeend', montarArvore());
+        // Árvore à esquerda da logo, dentro do mesmo link.
+        if (logo) logo.insertAdjacentHTML('afterbegin', montarArvore());
 
 
         const rodape = document.querySelector('.main-footer .container') || document.querySelector('.main-footer');
