@@ -24,7 +24,8 @@
    ===================================================================== */
 (function () {
     const FIM = new Date('2026-12-25T23:59:59');   // some a partir de 26/12/2026
-    if (new Date() > FIM) return;
+    // Com ?tema=anonovo no endereço, mostra a prévia do Ano Novo no lugar.
+    if (new Date() > FIM || /[?&]tema=anonovo\b/.test(location.search)) return;
 
     const semMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
