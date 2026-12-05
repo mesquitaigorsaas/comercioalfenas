@@ -68,6 +68,27 @@
     }
     .natal-musica:hover .dica, .natal-musica:focus-visible .dica { opacity: 1; }
 
+    /* Árvore: na ponta direita da faixa amarela, embaixo do botão
+       "+ CADASTRAR ANÚNCIO", descendo até quase encostar no banner. */
+    .natal-faixa-container { position: relative; }
+    .natal-arvore {
+        position: absolute; right: 18px; bottom: -40px; width: 92px; height: 112px;
+        pointer-events: none; z-index: 2;
+        filter: drop-shadow(0 4px 6px rgba(15, 23, 42, .25));
+    }
+    .natal-arvore .brilho { animation: natal-pisca 2.2s ease-in-out infinite; }
+    .natal-arvore .b2 { animation-delay: .5s; }
+    .natal-arvore .b3 { animation-delay: 1s; }
+    .natal-arvore .b4 { animation-delay: 1.5s; }
+    .natal-arvore .estrela { transform-origin: 46px 12px; animation: natal-estrela 3s ease-in-out infinite; }
+    @keyframes natal-estrela { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    /* Onde a faixa quebra em duas linhas e centraliza tudo, a árvore
+       cairia em cima do texto: some. */
+    @media (max-width: 980px) { .natal-arvore { display: none; } }
+    @media (prefers-reduced-motion: reduce) {
+        .natal-arvore .brilho, .natal-arvore .estrela, .natal-luzes .lampada { animation: none; }
+    }
+
     .natal-boas-festas { text-align: center; color: #e2e8f0; font-size: .9rem; margin-bottom: 10px; }
     `;
     const estilo = document.createElement('style');
@@ -102,6 +123,57 @@
         <path d="M44 8 C52 9 58 16 60 26 L52 24 C50 18 46 14 44 8 Z" fill="#b91c1c"/>
         <rect x="4" y="40" width="38" height="11" rx="5.5" fill="#ffffff" stroke="#e2e8f0"/>
         <circle cx="58" cy="29" r="6" fill="#ffffff" stroke="#e2e8f0"/>
+    </svg>`;
+
+    // ---------------------------------------------------------- árvore
+    const ARVORE = `<svg class="natal-arvore" viewBox="0 0 92 112" aria-hidden="true">
+        <defs>
+            <linearGradient id="natalVerde" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/>
+            </linearGradient>
+            <linearGradient id="natalVerdeEscuro" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#14532d"/>
+            </linearGradient>
+            <radialGradient id="natalBrilho"><stop offset="0" stop-color="#fef08a"/><stop offset="1" stop-color="#fef08a" stop-opacity="0"/></radialGradient>
+        </defs>
+        <!-- tronco e vaso -->
+        <rect x="40" y="88" width="12" height="9" fill="#78350f"/>
+        <path d="M30 96 H62 L58 110 H34 Z" fill="#b91c1c"/>
+        <rect x="28" y="94" width="36" height="5" rx="2" fill="#dc2626"/>
+        <rect x="28" y="95.5" width="36" height="1.4" fill="#facc15"/>
+        <!-- três andares de galhos, de baixo para cima -->
+        <path d="M8 90 Q46 80 84 90 L62 60 Q46 66 30 60 Z" fill="url(#natalVerdeEscuro)"/>
+        <path d="M14 68 Q46 58 78 68 L58 40 Q46 45 34 40 Z" fill="url(#natalVerde)"/>
+        <path d="M22 46 Q46 38 70 46 L46 16 Z" fill="url(#natalVerde)"/>
+        <!-- festão dourado -->
+        <path d="M24 44 Q46 54 68 42" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M17 66 Q46 78 75 64" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M11 88 Q46 100 81 86" fill="none" stroke="#facc15" stroke-width="1.8" stroke-linecap="round" opacity=".9"/>
+        <!-- bolas -->
+        <circle class="brilho" cx="36" cy="36" r="3.2" fill="#ef4444"/>
+        <circle class="brilho b2" cx="54" cy="31" r="2.8" fill="#3b82f6"/>
+        <circle class="brilho b3" cx="28" cy="58" r="3.4" fill="#facc15"/>
+        <circle class="brilho b4" cx="48" cy="55" r="3" fill="#ef4444"/>
+        <circle class="brilho" cx="64" cy="57" r="3.2" fill="#a855f7"/>
+        <circle class="brilho b2" cx="22" cy="80" r="3.4" fill="#3b82f6"/>
+        <circle class="brilho b3" cx="40" cy="78" r="3.2" fill="#ef4444"/>
+        <circle class="brilho b4" cx="58" cy="81" r="3.4" fill="#facc15"/>
+        <circle class="brilho" cx="72" cy="78" r="3" fill="#ef4444"/>
+        <!-- reflexo nas bolas -->
+        <g fill="#ffffff" opacity=".7">
+            <circle cx="35" cy="35" r=".9"/><circle cx="27" cy="57" r=".9"/><circle cx="21" cy="79" r=".9"/>
+            <circle cx="47" cy="54" r=".8"/><circle cx="57" cy="80" r=".9"/><circle cx="63" cy="56" r=".9"/>
+        </g>
+        <!-- estrela -->
+        <circle cx="46" cy="12" r="11" fill="url(#natalBrilho)"/>
+        <path class="estrela" d="M46 3 L48.6 9.2 L55.2 9.6 L50.1 13.8 L51.8 20.2 L46 16.6 L40.2 20.2 L41.9 13.8 L36.8 9.6 L43.4 9.2 Z"
+              fill="#facc15" stroke="#ca8a04" stroke-width=".8" stroke-linejoin="round"/>
+        <!-- presentes -->
+        <rect x="64" y="100" width="14" height="11" rx="1.5" fill="#2563eb"/>
+        <rect x="70" y="100" width="2.4" height="11" fill="#facc15"/>
+        <rect x="64" y="104.5" width="14" height="2.2" fill="#facc15"/>
+        <rect x="12" y="102" width="13" height="9" rx="1.5" fill="#db2777"/>
+        <rect x="17.3" y="102" width="2.4" height="9" fill="#ffffff"/>
     </svg>`;
 
     // ---------------------------------------------------------- neve
@@ -263,6 +335,12 @@
         if (logo) {
             logo.classList.add('natal-logo');
             logo.insertAdjacentHTML('beforeend', GORRO);
+        }
+
+        const faixa = document.querySelector('#faixaPromocao .container');
+        if (faixa) {
+            faixa.classList.add('natal-faixa-container');
+            faixa.insertAdjacentHTML('beforeend', ARVORE);
         }
 
         const rodape = document.querySelector('.main-footer .container') || document.querySelector('.main-footer');
