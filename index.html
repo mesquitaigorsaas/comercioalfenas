@@ -465,12 +465,18 @@
         .produtos-patrocinados {
             position: sticky;
             top: 20px;
+            /* Deixa o título medir a largura da coluna (cqi). */
+            container-type: inline-size;
         }
 
+        /* "PARA VOCÊ!" ocupa a largura inteira da coluna, numa linha só:
+           o tamanho da letra acompanha a largura da coluna. */
         .patrocinados-rotulo {
-            font-size: 1rem;
-            font-weight: 800;
-            line-height: 1.25;
+            font-size: 16cqi;
+            font-weight: 900;
+            line-height: 1.1;
+            white-space: nowrap;
+            letter-spacing: 0;
             color: #1e293b;
             margin: 0 0 12px;
             padding-bottom: 8px;
@@ -1144,7 +1150,7 @@
                 <!-- Coluna de produtos patrocinados: um anúncio embaixo do
                      outro, com título, foto e o nome da loja. -->
                 <aside class="produtos-patrocinados" aria-label="Produtos patrocinados">
-                    <h3 class="patrocinados-rotulo">Fortaleça o comércio Local</h3>
+                    <h3 class="patrocinados-rotulo">PARA VOCÊ!</h3>
                     <div id="listaPatrocinados"></div>
                 </aside>
             </div>
@@ -1576,7 +1582,7 @@ card.innerHTML = `
             // Espaços vagos embaixo dos produtos, para quem quer anunciar.
             const ESPACOS_VAGOS = 4;
             const zap = 'https://wa.me/5531999347032?text=' + encodeURIComponent(
-                'Olá! Vim pelo site do Guia Comercial Alfenas e quero anunciar meu produto na coluna "Fortaleça o comércio Local".');
+                'Olá! Vim pelo site do Guia Comercial Alfenas e quero anunciar meu produto na coluna "PARA VOCÊ!".');
             for (let i = 0; i < ESPACOS_VAGOS; i++) {
                 const vago = document.createElement('a');
                 vago.className = 'produto-vago';
