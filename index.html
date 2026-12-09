@@ -483,8 +483,14 @@
             gap: 16px;
         }
 
+        /* O anúncio inteiro é um quadrado, do mesmo tamanho dos espaços
+           vagos: título em cima, foto no meio ocupando o que sobra, loja
+           embaixo. */
         .produto-anuncio {
-            display: block;
+            display: flex;
+            flex-direction: column;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 8px;
@@ -502,13 +508,18 @@
             font-weight: 700;
             color: #1e293b;
             line-height: 1.25;
-            margin: 0 0 8px;
+            margin: 0 0 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: none;
         }
 
         .produto-anuncio img {
             display: block;
             width: 100%;
-            aspect-ratio: 1 / 1;
+            flex: 1 1 0;
+            min-height: 0;
             object-fit: cover;
             object-position: center top;
             border-radius: 6px;
@@ -547,6 +558,7 @@
             font-size: 0.72rem;
             color: #64748b;
             margin: 6px 0 0;
+            flex: none;
         }
 
         /* Tela menor: a coluna desce para baixo da grade, e os produtos
@@ -1494,8 +1506,10 @@ card.innerHTML = `
                         'Olá! Vim pelo site do Guia Comercial Alfenas e quero colocar minha loja em destaque por R$ 9,90/mês.');
                     [
                         ['destaque-1.jpg', 'Apareça primeiro para quem procura o seu segmento. Por apenas R$ 9,90 por mês. Quero destaque.'],
-                        ['destaque-2.jpg', 'Sua loja em destaque aqui na página principal. Por apenas R$ 9,90 por mês. Quero destaque.'],
-                        ['destaque-3.jpg', 'Este espaço pode ser da sua loja: topo da sua categoria e vitrine da página inicial. Por apenas R$ 9,90 por mês. Quero destaque.']
+                        // O terceiro card (destaque-3.jpg) saiu: com a coluna
+                        // de produtos ao lado ficam 3 por fileira, e ele
+                        // sobrava sozinho na fileira de baixo.
+                        ['destaque-2.jpg', 'Sua loja em destaque aqui na página principal. Por apenas R$ 9,90 por mês. Quero destaque.']
                     ].forEach(([arquivo, texto], n) => {
                         const card = document.createElement('div');
                         card.className = `listing-card card-vitrine card-vitrine-${n + 1}`;
@@ -1550,7 +1564,7 @@ card.innerHTML = `
                 a.href = p.link;
                 a.innerHTML = `
                     <h4 class="produto-titulo"></h4>
-                    <img alt="" width="400" height="500" loading="lazy">
+                    <img alt="" width="400" height="400" loading="lazy">
                     <p class="produto-loja"><i class="fa-solid fa-store"></i> </p>`;
                 a.querySelector('.produto-titulo').textContent = p.titulo;
                 a.querySelector('img').src = p.imagem;
