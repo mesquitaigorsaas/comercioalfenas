@@ -447,6 +447,127 @@
             }
         }
 
+        /* Grade das lojas à esquerda e, à direita, a coluna estreita de
+           produtos patrocinados. A grade passa a ter 3 por fileira no
+           computador, e o último card de destaque desce para a fileira
+           de baixo. */
+        .anuncios-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 200px;
+            gap: 25px;
+            align-items: start;
+        }
+
+        .anuncios-layout .listings-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .produtos-patrocinados {
+            position: sticky;
+            top: 20px;
+        }
+
+        .patrocinados-rotulo {
+            font-size: 1rem;
+            font-weight: 800;
+            line-height: 1.25;
+            color: #1e293b;
+            margin: 0 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 3px solid #ffcc00;
+        }
+
+        #listaPatrocinados {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .produto-anuncio {
+            display: block;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+            text-decoration: none;
+            color: inherit;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+
+        .produto-anuncio:hover { transform: translateY(-3px); }
+
+        .produto-titulo {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.25;
+            margin: 0 0 8px;
+        }
+
+        .produto-anuncio img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            object-position: center top;
+            border-radius: 6px;
+            background: #f1f5f9;
+        }
+
+        /* Espaço vago: quadrado tracejado convidando a anunciar. */
+        .produto-vago {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            aspect-ratio: 1 / 1;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-align: center;
+            text-decoration: none;
+            padding: 12px;
+            transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+        }
+
+        .produto-vago i { font-size: 1.4rem; color: #ffcc00; }
+
+        .produto-vago:hover {
+            border-color: #ff6600;
+            color: #ff6600;
+            background: #fff7ed;
+        }
+
+        .produto-loja {
+            font-size: 0.72rem;
+            color: #64748b;
+            margin: 6px 0 0;
+        }
+
+        /* Tela menor: a coluna desce para baixo da grade, e os produtos
+           ficam lado a lado. */
+        @media (max-width: 1024px) {
+            .anuncios-layout { grid-template-columns: 1fr; }
+            .produtos-patrocinados { position: static; }
+            #listaPatrocinados {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            }
+        }
+
+        @media (max-width: 820px) {
+            .anuncios-layout .listings-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 520px) {
+            .anuncios-layout .listings-grid { grid-template-columns: 1fr; }
+        }
+
         .listing-card {
             background: #ffffff;
             border-radius: 8px;
@@ -1009,8 +1130,17 @@
                 <p>Confira os principais estabelecimentos de Alfenas</p>
             </div>
 
-            <div class="listings-grid" id="listingsContainer">
-                <p style="text-align: center; color: #64748b; grid-column: 1 / -1;">Carregando anúncios...</p>
+            <div class="anuncios-layout">
+                <div class="listings-grid" id="listingsContainer">
+                    <p style="text-align: center; color: #64748b; grid-column: 1 / -1;">Carregando anúncios...</p>
+                </div>
+
+                <!-- Coluna de produtos patrocinados: um anúncio embaixo do
+                     outro, com título, foto e o nome da loja. -->
+                <aside class="produtos-patrocinados" aria-label="Produtos patrocinados">
+                    <h3 class="patrocinados-rotulo">Fortaleça o comércio Local</h3>
+                    <div id="listaPatrocinados"></div>
+                </aside>
             </div>
         </div>
     </section>
@@ -1394,6 +1524,55 @@ card.innerHTML = `
             const categoria = document.getElementById('searchCategoria').value;
             window.location.href = `index.html?cidade=${encodeURIComponent(cidade)}&categoria=${encodeURIComponent(categoria)}#anuncios`;
         });
+    </script>
+
+    <script>
+        // Bloco próprio: se o banco de anúncios falhar, a coluna de
+        // produtos continua aparecendo.
+        //
+        // Produtos patrocinados da coluna da direita. Para pôr mais um,
+        // é só acrescentar uma linha: aparecem um embaixo do outro.
+        // (O vestido é um exemplo fictício.)
+        const PRODUTOS_PATROCINADOS = [
+            {
+                titulo: 'Vestido Midi Floral Verão',
+                imagem: 'assets/img/produtos/vestido-floral.svg',
+                loja: 'Boutique Flor de Lis',
+                link: '#'
+            }
+        ];
+
+        (function montarPatrocinados() {
+            const lista = document.getElementById('listaPatrocinados');
+            PRODUTOS_PATROCINADOS.forEach((p) => {
+                const a = document.createElement('a');
+                a.className = 'produto-anuncio';
+                a.href = p.link;
+                a.innerHTML = `
+                    <h4 class="produto-titulo"></h4>
+                    <img alt="" width="400" height="500" loading="lazy">
+                    <p class="produto-loja"><i class="fa-solid fa-store"></i> </p>`;
+                a.querySelector('.produto-titulo').textContent = p.titulo;
+                a.querySelector('img').src = p.imagem;
+                a.querySelector('img').alt = p.titulo;
+                a.querySelector('.produto-loja').append(p.loja);
+                lista.appendChild(a);
+            });
+
+            // Espaços vagos embaixo dos produtos, para quem quer anunciar.
+            const ESPACOS_VAGOS = 4;
+            const zap = 'https://wa.me/5531999347032?text=' + encodeURIComponent(
+                'Olá! Vim pelo site do Guia Comercial Alfenas e quero anunciar meu produto na coluna "Fortaleça o comércio Local".');
+            for (let i = 0; i < ESPACOS_VAGOS; i++) {
+                const vago = document.createElement('a');
+                vago.className = 'produto-vago';
+                vago.href = zap;
+                vago.target = '_blank';
+                vago.rel = 'noopener';
+                vago.innerHTML = '<i class="fa-solid fa-bullhorn"></i><span>Anuncie seu produto aqui</span>';
+                lista.appendChild(vago);
+            }
+        })();
     </script>
 
     <script>
