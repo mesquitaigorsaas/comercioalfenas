@@ -1,5 +1,5 @@
 -- =====================================================================
--- Cadastros no painel e aviso no Telegram
+-- Cadastros no painel e aviso no WhatsApp
 --
 -- Rode no SQL Editor, depois dos anteriores, no projeto
 -- guia-comercio-alfenas.
@@ -10,12 +10,14 @@
 --    e quando entrou no site pela última vez. A data do último acesso
 --    mora em auth.users, que o site não alcança: por isso é uma função.
 --
--- 2. Um aviso no Telegram a cada cadastro novo, com nome, cidade,
---    contato e o total de cadastros até ali.
+-- 2. Um aviso no seu WhatsApp a cada cadastro novo, com nome, cidade,
+--    telefone e o total de cadastros até ali. O envio é pelo CallMeBot
+--    (https://www.callmebot.com), um serviço gratuito e não oficial que
+--    manda mensagens para o seu próprio número.
 --
 -- O aviso só começa a funcionar depois da parte 5, no fim do arquivo:
--- é lá que entram o token do bot e o número da sua conversa. Sem eles
--- o gatilho não faz nada, e o cadastro segue normal.
+-- é lá que entram o seu número e a chave do CallMeBot. Sem eles o
+-- gatilho não faz nada, e o cadastro segue normal.
 -- =====================================================================
 
 
@@ -70,54 +72,55 @@ grant execute on function public.admin_listar_cadastros() to authenticated;
 -- 2. A EXTENSÃO QUE FAZ O BANCO CHAMAR A INTERNET
 --
 -- pg_net manda a mensagem sem segurar o cadastro: o pedido vai para
--- uma fila e sai logo depois. Se o Telegram estiver fora do ar, quem
+-- uma fila e sai logo depois. Se o CallMeBot estiver fora do ar, quem
 -- está se cadastrando nem fica sabendo.
 -- ---------------------------------------------------------------------
 create extension if not exists pg_net;
 
 
 -- ---------------------------------------------------------------------
--- 3. MANDAR UMA MENSAGEM NO TELEGRAM
+-- 3. MANDAR UMA MENSAGEM NO SEU WHATSAPP
 --
--- O token e o número da conversa ficam no Vault do Supabase (guardados
+-- O número e a chave do CallMeBot ficam no Vault do Supabase (guardados
 -- cifrados), e não escritos aqui: este arquivo está no GitHub.
 --
--- Ninguém pelo site pode chamar esta função (ver os "revoke"): senão
--- qualquer visitante poderia mandar mensagens no seu Telegram.
+-- Ninguém pelo site pode chamar esta função (ver o "revoke"): senão
+-- qualquer visitante poderia mandar mensagens no seu WhatsApp.
 -- ---------------------------------------------------------------------
-create or replace function public.avisar_telegram(p_texto text)
+create or replace function public.avisar_whatsapp(p_texto text)
 returns void
 language plpgsql
 security definer
 set search_path = public
 as $funcao$
 declare
-    v_token text;
-    v_chat text;
+    v_numero text;
+    v_chave text;
 begin
-    select decrypted_secret into v_token
-      from vault.decrypted_secrets where name = 'telegram_bot_token';
-    select decrypted_secret into v_chat
-      from vault.decrypted_secrets where name = 'telegram_chat_id';
+    select decrypted_secret into v_numero
+      from vault.decrypted_secrets where name = 'whatsapp_numero';
+    select decrypted_secret into v_chave
+      from vault.decrypted_secrets where name = 'callmebot_chave';
 
     -- Ainda não configurado: sai quieto.
-    if v_token is null or v_chat is null then
+    if v_numero is null or v_chave is null then
         return;
     end if;
 
-    perform net.http_post(
-        url := 'https://api.telegram.org/bot' || v_token || '/sendMessage',
-        body := jsonb_build_object(
-            'chat_id', v_chat,
+    -- O pg_net monta o endereço com os parâmetros já codificados
+    -- (acentos, espaços, quebras de linha e emoji).
+    perform net.http_get(
+        url := 'https://api.callmebot.com/whatsapp.php',
+        params := jsonb_build_object(
+            'phone', v_numero,
             'text', p_texto,
-            'disable_web_page_preview', true
-        ),
-        headers := '{"Content-Type": "application/json"}'::jsonb
+            'apikey', v_chave
+        )
     );
 end;
 $funcao$;
 
-revoke all on function public.avisar_telegram(text) from public, anon, authenticated;
+revoke all on function public.avisar_whatsapp(text) from public, anon, authenticated;
 
 
 -- ---------------------------------------------------------------------
@@ -134,19 +137,18 @@ security definer
 set search_path = public
 as $funcao$
 declare
-    v_email text;
     v_total bigint;
 begin
     begin
-        select email into v_email from auth.users where id = new.id;
         select count(*) into v_total from public.perfis;
 
-        perform public.avisar_telegram(
+        -- Sem e-mail e sem documento de propósito: a mensagem passa
+        -- pelo CallMeBot, um serviço de terceiros. O resto está no painel.
+        perform public.avisar_whatsapp(
             '🆕 Novo cadastro no Guia Comercial Alfenas' || chr(10) || chr(10) ||
             'Nome: '     || coalesce(new.nome_completo, '-') || chr(10) ||
             'Cidade: '   || coalesce(new.cidade, '-') || coalesce('/' || new.uf, '') || chr(10) ||
             'Telefone: ' || coalesce(new.telefone, '-') || chr(10) ||
-            'E-mail: '   || coalesce(v_email, '-') || chr(10) ||
             'Quando: '   || to_char(new.criado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY "às" HH24:MI') || chr(10) || chr(10) ||
             'Total de cadastros: ' || v_total || chr(10) ||
             'Painel: https://comercioalfenas.com.br/admin/painel.html'
@@ -168,17 +170,23 @@ create trigger trg_avisar_novo_cadastro
 -- ---------------------------------------------------------------------
 -- 5. LIGUE O AVISO (uma vez só)
 --
--- Antes: crie o bot no Telegram com o @BotFather, mande um "oi" para
--- ele e descubra o número da conversa (o passo a passo está na conversa
--- com o Claude). Depois tire o comentário das duas linhas abaixo, troque
--- pelos seus valores e rode SÓ ELAS.
+-- Antes: ative o CallMeBot no seu WhatsApp. Em https://www.callmebot.com
+-- (WhatsApp API) está o número deles e a frase para mandar; eles
+-- respondem com a sua chave (apikey).
+--
+-- Depois tire o comentário das duas linhas abaixo, troque pelos seus
+-- valores e rode SÓ ELAS. O número vai com +55 e DDD, só números depois
+-- do +, por exemplo +5535999990000.
 --
 -- Para trocar um valor depois, apague o antigo em Project Settings >
 -- Vault (ou: delete from vault.secrets where name = '...') e rode de novo.
 -- ---------------------------------------------------------------------
 
--- select vault.create_secret('COLE_AQUI_O_TOKEN_DO_BOT', 'telegram_bot_token');
--- select vault.create_secret('COLE_AQUI_O_NUMERO_DA_CONVERSA', 'telegram_chat_id');
+-- select vault.create_secret('+55SEUNUMERO', 'whatsapp_numero');
+-- select vault.create_secret('COLE_AQUI_A_CHAVE_DO_CALLMEBOT', 'callmebot_chave');
 
--- Teste: deve chegar uma mensagem no seu Telegram em alguns segundos.
--- select public.avisar_telegram('✅ Aviso de cadastros do Guia Comercial Alfenas ligado.');
+-- Teste: deve chegar uma mensagem no seu WhatsApp em alguns segundos.
+-- select public.avisar_whatsapp('✅ Aviso de cadastros do Guia Comercial Alfenas ligado.');
+
+-- Não chegou? Veja a resposta do CallMeBot (a mais recente primeiro):
+-- select status_code, content from net._http_response order by created desc limit 3;
