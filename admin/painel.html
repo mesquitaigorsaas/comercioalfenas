@@ -154,6 +154,93 @@
             color: #0f172a;
         }
 
+        /* ===== Cadastros ===== */
+        .cadastros {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 18px;
+            margin: 16px 0 20px;
+        }
+
+        .cadastros-topo {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .cadastros-topo h2 {
+            font-size: 1.1rem;
+            color: #0f172a;
+        }
+
+        .cadastros-topo p {
+            color: #64748b;
+            font-size: 0.8rem;
+        }
+
+        .cadastros .resumo { margin: 14px 0; }
+        .cadastros .resumo-card { background: #f8fafc; }
+        .cadastros .resumo-card.novo strong { color: #16a34a; }
+
+        .cadastros-lista {
+            overflow-x: auto;
+        }
+
+        .cadastros-lista table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .cadastros-lista th {
+            text-align: left;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            padding: 8px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .cadastros-lista td {
+            padding: 9px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #1e293b;
+            vertical-align: top;
+        }
+
+        .cadastros-lista td small {
+            display: block;
+            color: #64748b;
+            font-size: 0.75rem;
+        }
+
+        .cadastros-lista tr.recente td:first-child {
+            box-shadow: inset 3px 0 0 #16a34a;
+        }
+
+        .cadastros-mais {
+            margin-top: 12px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            border-radius: 6px;
+            padding: 7px 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .cadastros-nota {
+            margin-top: 10px;
+            font-size: 0.78rem;
+            color: #92400e;
+        }
+
         /* ===== Filtros ===== */
         .filtros {
             display: flex;
@@ -590,6 +677,53 @@
             </div>
         </div>
 
+        <!-- Quem está se cadastrando, e quando: a contagem por período e
+             a lista dos mais recentes, com o último acesso de cada um. -->
+        <section class="cadastros" id="blocoCadastros">
+            <div class="cadastros-topo">
+                <h2><i class="fa-solid fa-user-plus"></i> Cadastros</h2>
+                <p id="cadastrosUltimo"></p>
+            </div>
+
+            <div class="resumo">
+                <div class="resumo-card novo">
+                    <span>Hoje</span>
+                    <strong id="cadHoje">0</strong>
+                </div>
+                <div class="resumo-card">
+                    <span>Últimos 7 dias</span>
+                    <strong id="cad7">0</strong>
+                </div>
+                <div class="resumo-card">
+                    <span>Últimos 30 dias</span>
+                    <strong id="cad30">0</strong>
+                </div>
+                <div class="resumo-card">
+                    <span>Total de contas</span>
+                    <strong id="cadTotal">0</strong>
+                </div>
+            </div>
+
+            <div class="cadastros-lista">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cadastrou em</th>
+                            <th>Nome</th>
+                            <th>Contato</th>
+                            <th>Cidade</th>
+                            <th>Último acesso</th>
+                            <th>Loja</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpoCadastros"></tbody>
+                </table>
+            </div>
+
+            <button type="button" class="cadastros-mais" id="btnMaisCadastros" style="display: none;"></button>
+            <p class="cadastros-nota" id="cadastrosNota" style="display: none;"></p>
+        </section>
+
         <div class="filtros">
             <div class="filtro-campo">
                 <label for="filtroCidade">Cidade</label>
@@ -785,6 +919,113 @@
         montarFiltroCidades();
         atualizarResumo();
         desenharTabela();
+        await carregarCadastros();
+    }
+
+    // ===================================================================
+    // CADASTROS
+    //
+    // A lista vem de admin_listar_cadastros (supabase/014), que traz
+    // também o último acesso de cada conta. Se o 014 ainda não foi
+    // rodado, monta a mesma lista com o que a lista de anunciantes já
+    // trouxe (sem o último acesso) e avisa.
+    // ===================================================================
+    let cadastros = [];
+    let cadastrosMostrarTodos = false;
+    const CADASTROS_NA_LISTA = 10;
+
+    async function carregarCadastros() {
+        const { data, error } = await supabaseClient.rpc('admin_listar_cadastros');
+        const nota = document.getElementById('cadastrosNota');
+
+        if (!error) {
+            cadastros = data || [];
+            nota.style.display = 'none';
+        } else {
+            const vistos = new Set();
+            cadastros = anunciantes
+                .filter((a) => a.perfil_id && !vistos.has(a.perfil_id) && vistos.add(a.perfil_id))
+                .map((a) => ({
+                    perfil_id: a.perfil_id,
+                    nome_completo: a.nome_completo,
+                    email: a.email,
+                    telefone: a.telefone,
+                    cidade: a.cidade_responsavel,
+                    cadastrado_em: a.cadastrado_em,
+                    ultimo_acesso: null,
+                    tem_loja: !!a.anuncio_id
+                }))
+                .sort((x, y) => new Date(y.cadastrado_em) - new Date(x.cadastrado_em));
+            nota.innerText = 'O último acesso aparece depois de rodar o supabase/014-cadastros-e-aviso-telegram.sql no Supabase.';
+            nota.style.display = 'block';
+        }
+
+        desenharCadastros();
+    }
+
+    function desenharCadastros() {
+        const agora = Date.now();
+        const DIA = 24 * 60 * 60 * 1000;
+        const inicioDeHoje = new Date();
+        inicioDeHoje.setHours(0, 0, 0, 0);
+
+        const quando = (c) => new Date(c.cadastrado_em).getTime();
+        document.getElementById('cadHoje').innerText = cadastros.filter((c) => quando(c) >= inicioDeHoje.getTime()).length;
+        document.getElementById('cad7').innerText = cadastros.filter((c) => agora - quando(c) <= 7 * DIA).length;
+        document.getElementById('cad30').innerText = cadastros.filter((c) => agora - quando(c) <= 30 * DIA).length;
+        document.getElementById('cadTotal').innerText = cadastros.length;
+
+        document.getElementById('cadastrosUltimo').innerText = cadastros.length
+            ? 'Último cadastro: ' + dataHora(cadastros[0].cadastrado_em) + ' (' + haQuanto(cadastros[0].cadastrado_em) + ')'
+            : '';
+
+        const lista = cadastrosMostrarTodos ? cadastros : cadastros.slice(0, CADASTROS_NA_LISTA);
+        const corpo = document.getElementById('corpoCadastros');
+
+        corpo.innerHTML = lista.length === 0
+            ? '<tr><td colspan="6" style="color:#64748b;">Nenhum cadastro ainda.</td></tr>'
+            : lista.map((c) => `
+                <tr class="${agora - quando(c) <= DIA ? 'recente' : ''}">
+                    <td>${dataHora(c.cadastrado_em)}<small>${haQuanto(c.cadastrado_em)}</small></td>
+                    <td>${escapar(c.nome_completo || '-')}</td>
+                    <td>${escapar(c.email || '-')}<small>${escapar(c.telefone || '')}</small></td>
+                    <td>${escapar(c.cidade ? titulo(c.cidade) : '-')}</td>
+                    <td>${c.ultimo_acesso ? dataHora(c.ultimo_acesso) + '<small>' + haQuanto(c.ultimo_acesso) + '</small>' : '<span style="color:#94a3b8;">-</span>'}</td>
+                    <td>${c.tem_loja
+                        ? '<span class="etiqueta no-ar">Tem loja</span>'
+                        : '<span class="etiqueta sem-loja">Sem loja</span>'}</td>
+                </tr>`).join('');
+
+        const botao = document.getElementById('btnMaisCadastros');
+        if (cadastros.length > CADASTROS_NA_LISTA) {
+            botao.style.display = 'inline-block';
+            botao.innerText = cadastrosMostrarTodos
+                ? 'Mostrar só os ' + CADASTROS_NA_LISTA + ' mais recentes'
+                : 'Ver todos os ' + cadastros.length + ' cadastros';
+        } else {
+            botao.style.display = 'none';
+        }
+    }
+
+    document.getElementById('btnMaisCadastros').addEventListener('click', () => {
+        cadastrosMostrarTodos = !cadastrosMostrarTodos;
+        desenharCadastros();
+    });
+
+    function dataHora(iso) {
+        if (!iso) return '-';
+        const d = new Date(iso);
+        return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function haQuanto(iso) {
+        const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+        if (min < 1) return 'agora';
+        if (min < 60) return 'há ' + min + ' min';
+        const h = Math.floor(min / 60);
+        if (h < 24) return 'há ' + h + ' h';
+        const d = Math.floor(h / 24);
+        return d === 1 ? 'ontem' : 'há ' + d + ' dias';
     }
 
     // ===================================================================
