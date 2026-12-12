@@ -554,6 +554,19 @@
 
         .produto-vago i { font-size: 1.4rem; color: #ffcc00; }
 
+        /* Preço do espaço: "R$ 14,90 /mês" em laranja, abaixo do convite. */
+        .produto-vago-preco {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #ff6600;
+        }
+
+        .produto-vago-preco small {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #64748b;
+        }
+
         .produto-vago:hover {
             border-color: #ff6600;
             color: #ff6600;
@@ -1582,14 +1595,14 @@ card.innerHTML = `
             // Espaços vagos embaixo dos produtos, para quem quer anunciar.
             const ESPACOS_VAGOS = 4;
             const zap = 'https://wa.me/5531999347032?text=' + encodeURIComponent(
-                'Olá! Vim pelo site do Guia Comercial Alfenas e quero anunciar meu produto na coluna "PARA VOCÊ!".');
+                'Olá! Vim pelo site do Guia Comercial Alfenas e quero anunciar meu produto na coluna "PARA VOCÊ!" por R$ 14,90/mês.');
             for (let i = 0; i < ESPACOS_VAGOS; i++) {
                 const vago = document.createElement('a');
                 vago.className = 'produto-vago';
                 vago.href = zap;
                 vago.target = '_blank';
                 vago.rel = 'noopener';
-                vago.innerHTML = '<i class="fa-solid fa-bullhorn"></i><span>Anuncie seu produto aqui</span>';
+                vago.innerHTML = '<i class="fa-solid fa-bullhorn"></i><span>Anuncie seu produto aqui</span><span class="produto-vago-preco">R$ 14,90 <small>/mês</small></span>';
                 lista.appendChild(vago);
             }
         })();
