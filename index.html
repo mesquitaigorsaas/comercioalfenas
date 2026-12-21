@@ -317,15 +317,10 @@
             display: block;
         }
 
-        /* Dois azulejos mostram mais de um ícone: o de lanche mostra
-           três, o de casa mostra dois. Eles ficam numa fileira e
-           menores que o ícone único dos outros azulejos — três em
-           tamanho cheio não cabem na largura de um azulejo no celular,
-           que é de duas colunas.
-
-           Os dois azulejos usam a mesma medida, mesmo o de casa tendo
-           espaço para ícones maiores: lado a lado na grade, dois
-           tamanhos diferentes de ícone pequeno leem-se como descuido. */
+        /* O azulejo de lanche mostra três ícones. Eles ficam numa
+           fileira e menores que o ícone único dos outros azulejos —
+           três em tamanho cheio não cabem na largura de um azulejo no
+           celular, que é de duas colunas. */
         .category-card .icones {
             display: flex;
             align-items: center;
@@ -349,24 +344,17 @@
             fill: currentColor;
         }
 
-        /* O nome mais comprido da grade, e o único que precisa de letra
-           menor: em tamanho normal ele quebra em três linhas no celular
-           e puxa a altura da fileira inteira. */
-        .category-card .rotulo-menor {
-            font-size: 0.75rem;
-        }
-
         /* Cores dos Cards */
         .cat-auto { background-color: #ef4444; }
         .cat-beleza { background-color: #06b6d4; }
         .cat-saude { background-color: #22c55e; }
-        .cat-casa { background-color: #eab308; }
+        .cat-bares { background-color: #eab308; }
         .cat-gastro { background-color: #a855f7; }
         .cat-imoveis { background-color: #f97316; }
         .cat-taxi { background-color: #ec4899; }
         .cat-pet { background-color: #14b8a6; }
         .cat-sorvete { background-color: #6366f1; }
-        .cat-agro { background-color: #a16207; }
+        .cat-academia { background-color: #a16207; }
 
         /* 4. LISTAGEM DE ANÚNCIOS DA CIDADE */
         .listings-section {
@@ -1085,9 +1073,9 @@
     <section class="categories-container">
         <div class="container">
             <div class="categories-grid">
-                <a onclick="filtrarCategoria('Agropecuária')" class="category-card cat-agro">
-                    <i class="fa-solid fa-tractor"></i>
-                    <span>Agropecuária</span>
+                <a onclick="filtrarCategoria('Academias e Esportes')" class="category-card cat-academia">
+                    <i class="fa-solid fa-dumbbell"></i>
+                    <span>Academias e Esportes</span>
                 </a>
                 <a onclick="filtrarCategoria('Automotivo e Peças')" class="category-card cat-auto">
                     <i class="fa-solid fa-car"></i>
@@ -1097,12 +1085,9 @@
                     <i class="fa-solid fa-scissors"></i>
                     <span>Beleza e Estética</span>
                 </a>
-                <a onclick="filtrarCategoria('Casa, Construção e Reformas')" class="category-card cat-casa">
-                    <span class="icones">
-                        <i class="fa-solid fa-trowel-bricks"></i>
-                        <i class="fa-solid fa-couch"></i>
-                    </span>
-                    <span class="rotulo-menor">Casa, Construção e Reformas</span>
+                <a onclick="filtrarCategoria('Bares e Distribuidoras')" class="category-card cat-bares">
+                    <i class="fa-solid fa-beer-mug-empty"></i>
+                    <span>Bares e Distribuidoras</span>
                 </a>
                 <a onclick="filtrarCategoria('Farmácias e Saúde')" class="category-card cat-saude">
                     <i class="fa-solid fa-user-doctor"></i>
