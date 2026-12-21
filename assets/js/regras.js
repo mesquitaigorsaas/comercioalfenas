@@ -102,6 +102,9 @@ window.REGRAS = {
     // anúncio foi cadastrado, não numa data única do guia: quem entrou
     // em 5 de setembro tem três meses a partir do dia 5, e não o resto
     // que sobrou de um prazo coletivo.
+    //
+    // Os 3 meses do trimestral só valem quando ele é cobrado; enquanto
+    // é grátis ele não vence (ver validadeDoPlano).
     mesesPorPlano: {
         trimestral: 3,
         semestral: 6,
@@ -118,6 +121,13 @@ window.REGRAS = {
     validadeDoPlano(criadoEm, plano, categoria) {
         // Categoria gratuita não vence: não há plano correndo.
         if (this.ehGratuita(categoria)) {
+            return null;
+        }
+
+        // Trimestral grátis também não vence: o nome ficou, o prazo de
+        // três meses não. Se um dia ele voltar a ser cobrado (gratisAte
+        // com data), o prazo volta junto.
+        if (plano === 'trimestral' && this.promocaoValendo()) {
             return null;
         }
 

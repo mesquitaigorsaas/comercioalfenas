@@ -1377,23 +1377,11 @@
                 // O destaque pago (R$ 120 por 15 dias) só muda a ordem:
                 // quem comprou vem na frente, e o banco desliga sozinho
                 // quando os 15 dias acabam.
-                const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-                const montarConsulta = (comVencimento) => {
                 let query = supabaseClient
                     .from('anuncios')
                     .select('*')
                     // Quem o administrador tirou do ar não aparece.
                     .eq('ativo', true);
-
-                // Nem quem está com o plano vencido ou ainda não pagou.
-                // Para o visitante o banco já esconde esses (013); o
-                // filtro aqui é para o anunciante logado, que o banco
-                // deixa ver a própria loja e que não deve se achar na
-                // vitrine enquanto ela está fora do ar para os outros.
-                // Táxi não vence, e entra pela categoria.
-                if (comVencimento) {
-                    query = query.or(`vence_em.gte.${hoje},categoria.eq."${window.REGRAS.categoriaGratuita}"`);
-                }
 
                 if (cidadeFiltro) {
                     query = query.eq('cidade', cidadeFiltro.toLowerCase());
@@ -1435,17 +1423,7 @@
                     .order('destaque', { ascending: false })
                     .order('criado_em', { ascending: true });
 
-                return query;
-                };
-
-                // Enquanto o banco não tiver a coluna vence_em (antes de
-                // rodar o 013-pagamento.sql), a consulta com o filtro de
-                // vencimento dá erro. Aí vai sem ele: a vitrine não pode
-                // ficar vazia por causa da ordem em que as coisas sobem.
-                let { data, error } = await montarConsulta(true);
-                if (error && /vence_em/.test(error.message || '')) {
-                    ({ data, error } = await montarConsulta(false));
-                }
+                let { data, error } = await query;
 
                 if (error) throw error;
 
